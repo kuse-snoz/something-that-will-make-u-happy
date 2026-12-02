@@ -1,2148 +1,790 @@
 <!DOCTYPE html>
-<html lang="en" class="dark"><head><script data-bard-client-injected="true">(function(firebaseConfig, initialAuthToken, appId) {
-        window.__firebase_config = firebaseConfig;
-        window.__initial_auth_token = initialAuthToken;
-        window.__app_id = appId;
-            })("\n{\n  \"apiKey\": \"AIzaSyCqyCcs2R2e7AegGjvFAwG98wlamtbHvZY\",\n  \"authDomain\": \"bard-frontend.firebaseapp.com\",\n  \"projectId\": \"bard-frontend\",\n  \"storageBucket\": \"bard-frontend.firebasestorage.app\",\n  \"messagingSenderId\": \"175205271074\",\n  \"appId\": \"1:175205271074:web:2b7bd4d34d33bf38e6ec7b\"\n}\n","eyJhbGciOiJSUzI1NiIsImtpZCI6IjExNjRiNzdiNDMzZDdhMDAyMWI4NjE4YjhjYTU3ZTMyZGI5MWUxMTMiLCJ0eXAiOiJKV1QifQ.eyJzdWIiOiJmaXJlYmFzZS1hZG1pbnNkay1mYnN2Y0BiYXJkLWZyb250ZW5kLmlhbS5nc2VydmljZWFjY291bnQuY29tIiwiYXVkIjoiaHR0cHM6Ly9pZGVudGl0eXRvb2xraXQuZ29vZ2xlYXBpcy5jb20vZ29vZ2xlLmlkZW50aXR5LmlkZW50aXR5dG9vbGtpdC52MS5JZGVudGl0eVRvb2xraXQiLCJ1aWQiOiIwODU5MDkwNzczMjU2NDYzMjA1NyIsImlzcyI6ImZpcmViYXNlLWFkbWluc2RrLWZic3ZjQGJhcmQtZnJvbnRlbmQuaWFtLmdzZXJ2aWNlYWNjb3VudC5jb20iLCJjbGFpbXMiOnsiYXBwSWQiOiJjX2U0YjYxNjdhMTBkOGFjMDdfaW5kZXguaHRtbC04NDQifSwiZXhwIjoxNzk2MTc5MTg3LCJpYXQiOjE3OTYxNzU1ODcsImFsZyI6IlJTMjU2In0.R2qL2R5VqzGmnSjw9GV-zSJ3hPoYmnS8UPFiQ2aQEKZdgnxl8AbqTPdkJWKoLkxFD1UxuSDtPF-rYd4jE49Zv5suFJoo7oBGHJL_Xku1AUyLg9XqhWAgKTpqzzvJ3GdfsilGZZFOvS0eJTPqpa39fFKaKwVoeO7Y8BvthbJyx6sLggn3JwL3JSlpjKU1B3YNMG63oD2rD9_9UHqFeYbKVeu7jd5vysN7cbTiofow5GVjYKAk8BGKOaO9jO0nwv1ZORo9XBlLTklJRrS_9F0IY2_QEQp9UzN2KtqwsNuCaTmf2DbbAxi4brTLyoqITLZldqzILT-4ywETqpXw3AlSsw","c_e4b6167a10d8ac07_index.html-844")</script><script data-bard-client-injected="true">
-  document.addEventListener('input', (event) => {
-    if (event.target && (event.target.isContentEditable || event.target.hasAttribute('contenteditable'))) {
-      const clonedDoc = document.cloneNode(true);
-      const injectedScripts = clonedDoc.querySelectorAll('[data-bard-client-injected="true"]');
-      injectedScripts.forEach(el => el.remove());
-      window.parent.postMessage({
-        type: 'inlineEdit',
-        html: '<!DOCTYPE html>\n' + clonedDoc.documentElement.outerHTML
-      }, '*');
-    }
-  });
-</script><script data-bard-client-injected="true">(function(){'use strict';window.addEventListener("message",a=>{a.data&&a.data.type==="SUPPLEMENTAL_DATA_UPDATE"&&window.dispatchEvent(new CustomEvent("supplementaldataupdate",{detail:a.data.data}))});}).call(this);
-</script><script data-bard-client-injected="true">(function() {
-  const SCROLL_KEYS = new Set([
-    'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
-    ' ', 'Spacebar', 'PageUp', 'PageDown', 'Home', 'End',
-  ]);
-  const HORIZONTAL_KEYS = new Set(['ArrowLeft', 'ArrowRight']);
-
-  function isTextEntryTarget(target) {
-    if (!target) return false;
-    const tagName = target.tagName;
-    return tagName === 'INPUT' || tagName === 'TEXTAREA' ||
-        tagName === 'SELECT' || target.isContentEditable === true;
-  }
-
-  // An element absorbs the key only if it both overflows on the axis being
-  // scrolled and is configured to scroll on that axis. The cheap dimension
-  // test runs first because getComputedStyle forces a style recalc, and this
-  // runs on every keypress. Each axis is read from its own longhand: the
-  // 'overflow' shorthand serializes as two values when the axes differ, which
-  // is the common 'overflow-x: hidden; overflow-y: auto' pane.
-  function canScroll(node, horizontal) {
-    const overflows = horizontal ? node.scrollWidth > node.clientWidth
-                                 : node.scrollHeight > node.clientHeight;
-    if (!overflows) return false;
-    const style = window.getComputedStyle(node);
-    const overflow = horizontal ? style.overflowX : style.overflowY;
-    return overflow === 'auto' || overflow === 'scroll';
-  }
-
-  // Walks up from the event target so nested scrollers keep their behavior.
-  // <body> is included because pages that pin the root height make it the
-  // scroll container.
-  function hasScrollableAncestor(target, horizontal) {
-    let node = target;
-    while (node && node !== document.documentElement) {
-      if (canScroll(node, horizontal)) return true;
-      node = node.parentElement;
-    }
-    return false;
-  }
-
-  function rootCanScroll(horizontal) {
-    const scroller = document.scrollingElement || document.documentElement;
-    if (!scroller) return false;
-    // Tolerate a pixel of rounding so subpixel layouts do not look scrollable.
-    return horizontal ? scroller.scrollWidth > window.innerWidth + 1
-                      : scroller.scrollHeight > window.innerHeight + 1;
-  }
-
-  window.addEventListener('keydown', function(event) {
-    if (!SCROLL_KEYS.has(event.key)) return;
-    if (event.defaultPrevented) return;
-    // Alt and Meta turn arrows into browser history navigation, and Ctrl is
-    // reserved for shortcuts, so none of them are scroll intent.
-    if (event.altKey || event.metaKey || event.ctrlKey) return;
-
-    const target = event.target;
-    if (isTextEntryTarget(target)) return;
-
-    // Anything that can still absorb the scroll gets to keep it.
-    const horizontal = HORIZONTAL_KEYS.has(event.key);
-    if (rootCanScroll(horizontal)) return;
-    if (hasScrollableAncestor(target, horizontal)) return;
-
-    event.preventDefault();
-  }, {capture: true, passive: false});
-})();</script><script data-bard-client-injected="true">(function() {
-  // Ensure this script is executed only once
-  if (window.firebaseAuthBridgeScriptLoaded) {
-    return;
-  }
-  window.firebaseAuthBridgeScriptLoaded = true;
-
-  let nextTokenPromiseId = 0;
-
-  // Stores { resolve, reject } for ongoing token requests
-  const pendingTokenPromises = {};
-
-  // Listen for messages from the Host Application
-  window.addEventListener('message', function(event) {
-
-    const messageData = event.data;
-
-  if (messageData && messageData.type === 'RESOLVE_NEW_FIREBASE_TOKEN') {
-      const { success, token, error, promiseId } = messageData ?? {};
-      if (pendingTokenPromises[promiseId]) {
-        if (success) {
-          pendingTokenPromises[promiseId].resolve(token);
-        } else {
-          pendingTokenPromises[promiseId].reject(new Error(error || 'Token refresh failed from host.'));
-        }
-        delete pendingTokenPromises[promiseId];
-      }
-    }
-  });
-
-  // Expose a function for the Generated App to request a new Firebase token
-  window.requestNewFirebaseToken = function() {
-    const currentPromiseId = nextTokenPromiseId++;
-    const promise = new Promise((resolve, reject) => {
-      pendingTokenPromises[currentPromiseId] = { resolve, reject };
-    });
-    if (window.parent && window.parent !== window) {
-      window.parent.postMessage({
-        type: 'REQUEST_NEW_FIREBASE_TOKEN',
-        promiseId: currentPromiseId
-      }, '*');
-    } else {
-      pendingTokenPromises[currentPromiseId].reject(new Error('No parent window to request token from.'));
-      delete pendingTokenPromises[currentPromiseId];
-    }
-    return promise;
-  };
-})();</script><script data-bard-client-injected="true">
-let realOriginalGetUserMedia = null;
-if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-  realOriginalGetUserMedia = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
-}
-
-(function() {
-  if (navigator.mediaDevices && navigator.mediaDevices.__proto__) {
-    try {
-      Object.defineProperty(navigator.mediaDevices.__proto__, 'getUserMedia', {
-        get: function() {
-          return undefined; // Or throw an error
-        },
-        configurable: false
-      });
-    } catch (error) {
-      console.error("Error defining prototype getter:", error);
-    }
-  }
-})();
-
-(function() {
-  const pendingMediaResolvers = {};
-  let nextMediaPromiseId = 0;
-
-  function requestMediaPermissions(constraints) {
-    const mediaPromiseId = nextMediaPromiseId++;
-    const promise = new Promise((resolve, reject) => {
-      pendingMediaResolvers[mediaPromiseId] = (granted) => {
-        delete pendingMediaResolvers[mediaPromiseId];
-        resolve(granted);
-      };
-    });
-
-    window.parent.postMessage({
-      type: 'requestMediaPermission',
-      constraints: constraints,
-      promiseId: mediaPromiseId,
-    }, '*');
-
-    return promise;
-  }
-
-  let originalGetUserMedia = realOriginalGetUserMedia;
-
-  function interceptGetUserMedia() {
-    if (navigator.mediaDevices) {
-      Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {
-        value: function(constraints) {
-          return requestMediaPermissions(constraints).then((granted) => {
-            if (granted) {
-              if (originalGetUserMedia) {
-                return originalGetUserMedia(constraints);
-              } else {
-                throw new Error("Original getUserMedia not available.");
-              }
-            } else {
-              throw new DOMException('Permission denied', 'NotAllowedError');
-            }
-          });
-        },
-        writable: false,
-        configurable: false
-      });
-    }
-  }
-
-  interceptGetUserMedia();
-
-  const observer = new MutationObserver(function(mutationsList, observer) {
-    for (const mutation of mutationsList) {
-      if (mutation.type === 'reconfigured' && mutation.name === 'getUserMedia' && mutation.object === navigator.mediaDevices) {
-        interceptGetUserMedia();
-      } else if (mutation.type === 'attributes' && mutation.attributeName === 'getUserMedia' && mutation.target === navigator.mediaDevices) {
-        interceptGetUserMedia();
-      } else if (mutation.type === 'childList' && mutation.addedNodes) {
-        mutation.addedNodes.forEach(node => {
-          if (node === navigator.mediaDevices) {
-            interceptGetUserMedia();
-          }
-        });
-      }
-    }
-  });
-
-  function interceptSpeechRecognition() {
-    if (!window.SpeechRecognition && !window.webkitSpeechRecognition) {
-      return;
-    }
-
-    const OriginalSpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-
-    const SpeechRecognitionWrapper = function(...args) {
-      const recognizer = new OriginalSpeechRecognition(...args);
-      const originalStart = recognizer.start.bind(recognizer);
-
-      recognizer.start = function() {
-        requestMediaPermissions({ audio: true }).then(granted => {
-          if (granted) {
-            originalStart();
-          } else {
-            const errorEvent = new SpeechRecognitionErrorEvent('error');
-            errorEvent.error = 'not-allowed'; // This is the standard error for permission denial.
-            recognizer.dispatchEvent(errorEvent);
-          }
-        });
-      };
-
-      return recognizer;
-    };
-
-    SpeechRecognitionWrapper.prototype = OriginalSpeechRecognition.prototype;
-    SpeechRecognitionWrapper.prototype.constructor = SpeechRecognitionWrapper;
-
-    if (window.SpeechRecognition) {
-      window.SpeechRecognition = SpeechRecognitionWrapper;
-    }
-    if (window.webkitSpeechRecognition) {
-      window.webkitSpeechRecognition = SpeechRecognitionWrapper;
-    }
-  }
-
-  interceptSpeechRecognition();
-
-  window.addEventListener('message', function(event) {
-    if (event.data) {
-      if (event.data.type === 'resolveMediaPermission') {
-        const { promiseId, granted } = event.data;
-        if (pendingMediaResolvers[promiseId]) {
-          pendingMediaResolvers[promiseId](granted);
-        }
-      }
-    }
-  });
-
-})();</script><script ws-interception-config="{&quot;parentOrigin&quot;:&quot;https://gemini.google.com&quot;,&quot;proxiedDomains&quot;:[]}" data-bard-client-injected="true">(function(){'use strict';var u=typeof Object.defineProperties=="function"?Object.defineProperty:function(b,d,e){if(b==Array.prototype||b==Object.prototype)return b;b[d]=e.value;return b};function v(b){b=["object"==typeof globalThis&&globalThis,b,"object"==typeof window&&window,"object"==typeof self&&self,"object"==typeof global&&global];for(var d=0;d<b.length;++d){var e=b[d];if(e&&e.Math==Math)return e}throw Error("Cannot find global object");}var w=v(this);
-function y(b,d){if(d)a:{var e=w;b=b.split(".");for(var h=0;h<b.length-1;h++){var k=b[h];if(!(k in e))break a;e=e[k]}b=b[b.length-1];h=e[b];d=d(h);d!=h&&d!=null&&u(e,b,{configurable:!0,writable:!0,value:d})}}function z(b){function d(h){return b.next(h)}function e(h){return b.throw(h)}return new Promise(function(h,k){function m(n){n.done?h(n.value):Promise.resolve(n.value).then(d,e).then(m,k)}m(b.next())})}y("globalThis",function(b){return b||w});/*
-
- Copyright The Closure Library Authors.
- SPDX-License-Identifier: Apache-2.0
-*/
-function A(b,d){function e(){}e.prototype=d.prototype;b.i=d.prototype;b.prototype=new e;b.prototype.constructor=b;b.h=function(h,k,m){for(var n=Array(arguments.length-2),p=2;p<arguments.length;p++)n[p-2]=arguments[p];return d.prototype[k].apply(h,n)}};function B(b,d,e="*"){function h(a){if(typeof a==="string")return F.encode(a).buffer;if(a instanceof ArrayBuffer)return a.slice(0);if(ArrayBuffer.isView(a))return a.buffer.slice(a.byteOffset,a.byteOffset+a.byteLength);throw Error("Invalid data type");}function k(a){a=h(a);var f={type:"send",data:new Uint8Array(a)},g;(g=r)==null||g.postMessage(f,[a])}function m(){if(!r)throw Error("Data port not captured yet.");r.onmessage=a=>{if(a.data.type==="message"){a=new MessageEvent("message",{data:G.decode(a.data.data)});
-let f;(f=c.onmessage)==null||f.call(c,a);c.dispatchEvent(a)}}}function n(){if(!t)throw Error("Control port not captured yet.");t.onmessage=a=>{switch(a.data.type){case "open":l=1;var f=new Event("open"),g;(g=c.onopen)==null||g.call(c,f);c.dispatchEvent(f);q.forEach(H=>{k(H)});q=[];break;case "close":g=a.data;l=3;g=new CloseEvent("close",{code:g.code,reason:g.reason,wasClean:g.wasClean});(f=c.onclose)==null||f.call(c,g);c.dispatchEvent(g);break;case "error":l=3;f=new Event("error");let x;(x=c.onerror)==
-null||x.call(c,f);c.dispatchEvent(f)}}}function p(a){return z(function*(){var f=new MessageChannel;t=f.port1;var g=new MessageChannel;r=g.port1;n();m();window.parent.postMessage({type:"websocket_open",portOrdering:["control","data"],url:b,protocols:a||[],connectionId:I},e,[f.port2,g.port2])}())}var c=Reflect.construct(EventTarget,[],new.target);c.CONNECTING=0;c.OPEN=1;c.CLOSING=2;c.CLOSED=3;c.url=b;c.binaryType="arraybuffer";c.protocol="";c.extensions="";var l=0,t=null,r=null,q=[],F=new TextEncoder,
-G=new TextDecoder;c.onopen=null;c.onmessage=null;c.onclose=null;c.onerror=null;Object.defineProperty(c,"readyState",{get:()=>l,enumerable:!0,configurable:!0});Object.defineProperty(c,"bufferedAmount",{get:()=>{var a=0;q.forEach(f=>{a+=typeof f==="string"?f.length:f.byteLength});return a},enumerable:!0,configurable:!0});var I=function(){var a;return((a=globalThis.crypto)==null?0:a.randomUUID)?globalThis.crypto.randomUUID():"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,f=>{var g=Math.random()*
-16|0;return(f==="x"?g:g&3|8).toString(16)})}();c.send=a=>{if(l===1)a instanceof Blob?a.arrayBuffer().then(f=>{k(f)}):k(a);else if(l===0)if(typeof a==="string")q.push(a);else if(a instanceof ArrayBuffer||ArrayBuffer.isView(a))q.push(h(a));else throw Error("Sending Blob is not supported before the connection is open.");else console.debug("WebSocket send called in CLOSING or CLOSED state; ignored.")};c.close=(a=1E3,f="")=>{if(l!==2&&l!==3){l=2;a={type:"close",code:a,reason:f,wasClean:a===1E3};var g;
-(g=t)==null||g.postMessage(a)}};Promise.resolve().then(()=>p(d));return c}A(B,EventTarget);var C=document.currentScript,D=C==null?void 0:C.getAttribute("ws-interception-config");if(!D)throw Error("WebSocket Interceptor: Missing ws-interception-config attribute in the script tag.");var E=JSON.parse(D);if(!E.parentOrigin||typeof E.parentOrigin!=="string")throw Error("WebSocket Interceptor: Invalid parentOrigin in ws-interception-config");
-(function(b){var d=Object.getOwnPropertyDescriptor(window,"WebSocket");if(!d||d.writable||d.configurable)d=Object.assign(function(e,h){try{let k=(new URL(e)).hostname;if(b.proxiedDomains.some(m=>k===m||k.endsWith(`.${m}`)))return new B(e,h,b.parentOrigin)}catch(k){throw window.parent.postMessage({type:"websocket_blocked",url:e,reason:"blocked_invalid_url"},b.parentOrigin),new DOMException(`WebSocket connection to '${e}' is not allowed in Canvas.`,"SecurityError");}window.parent.postMessage({type:"websocket_blocked",
-url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMException(`WebSocket connection to '${e}' is not allowed in Canvas.`,"SecurityError");},{CONNECTING:0,OPEN:1,CLOSING:2,CLOSED:3}),Object.defineProperty(window,"WebSocket",{value:d,writable:!1,configurable:!1})})({proxiedDomains:E.proxiedDomains||[],parentOrigin:E.parentOrigin});}).call(this);
-</script><script data-bard-client-injected="true">((function(modelInformation) {
-  const originalFetch = window.fetch;
-  // TODO: b/421908508 - Move these out of the script and match all generative AI model calls.
-  let googleLlmBaseApiUrls = [
-    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.textModelName + ':streamGenerateContent',
-    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.textModelName + ':generateContent',
-    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageModelName + ':predict',
-    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageModelName + ':predictLongRunning',
-    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageEditModelName + ':generateContent',
-    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageTransformModelName + ':generateContent',
-    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.videoModelName + ':predict',
-    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.videoModelName + ':predictLongRunning',
-    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.ttsModelName + ':generateContent',
-  ];
-  modelInformation.deprecatedTextModelNames.forEach((modelName) => {
-    googleLlmBaseApiUrls.push(
-      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
-      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
-    );
-  });
-  modelInformation.deprecatedImageModelNames.forEach((modelName) => {
-    googleLlmBaseApiUrls.push(
-      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':predict',
-      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':predictLongRunning',
-      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
-      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
-    );
-  });
-  modelInformation.deprecatedGenerateImageModelNames.forEach((modelName) => {
-    googleLlmBaseApiUrls.push(
-      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
-      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
-    );
-  });
-  modelInformation.deprecatedImageTransformModelNames.forEach((modelName) => {
-    googleLlmBaseApiUrls.push(
-      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
-      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
-    );
-  });
-
-  const pendingFetchResolvers = {};
-  let nextPromiseId = 0;
-
-  function handleStringInput(input, optionsArgument) {
-    const actualUrl = input;
-    const fetchCallArgs = [actualUrl, optionsArgument];
-    const effectiveOptions = optionsArgument || {};
-    const bodyForApiKeyCheck = effectiveOptions.body;
-    const bodyForPostMessage = effectiveOptions.body;
-    return { actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage };
-  }
-
-  function handleRequestInput(input, optionsArgument) {
-    const actualUrl = input.url;
-    const fetchCallArgs = [input, optionsArgument];
-    const effectiveOptions = { method: input.method, headers: new Headers(input.headers) };
-    let bodyForApiKeyCheck;
-    let bodyForPostMessage;
-
-    if (optionsArgument) {
-      if (optionsArgument.method) effectiveOptions.method = optionsArgument.method;
-      if (optionsArgument.headers) effectiveOptions.headers = new Headers(optionsArgument.headers);
-      if ('body' in optionsArgument) {
-        bodyForApiKeyCheck = optionsArgument.body;
-        bodyForPostMessage = optionsArgument.body;
-      } else {
-        bodyForApiKeyCheck = undefined;
-        bodyForPostMessage = input.body;
-      }
-    } else {
-      bodyForApiKeyCheck = undefined;
-      bodyForPostMessage = input.body;
-    }
-    return { actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage };
-  }
-
-  window.fetch = function(input, optionsArgument) {
-    let actualUrl;
-    let fetchCallArgs;
-    let effectiveOptions = {};
-    let bodyForApiKeyCheck;
-    let bodyForPostMessage;
-
-    if (typeof input === 'string') {
-      ({actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage} = handleStringInput(input, optionsArgument));
-    } else if (input instanceof Request) {
-      ({actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage} = handleRequestInput(input, optionsArgument));
-    } else {
-      return originalFetch.apply(window, [input, optionsArgument]);
-    }
-
-    effectiveOptions.method = effectiveOptions.method || 'GET';
-    if (!effectiveOptions.headers) {
-      effectiveOptions.headers = new Headers();
-    }
-
-
-    if (typeof actualUrl === 'string' && googleLlmBaseApiUrls.some((url) => actualUrl.startsWith(url))) {
-      let apiKeyIsNull = true;
-
-      const regex = new RegExp("models/([^:]+)");
-      const modelNameMatch = actualUrl.match(regex);
-      const modelName = modelNameMatch ? modelNameMatch[1] : 'unspecified';
-
-
-      try {
-        const urlObject = new URL(actualUrl);  // Use URL object for robust parsing
-        const apiKeyParam = urlObject.searchParams.get('key');
-        if (apiKeyParam) {
-          apiKeyIsNull = false;
-        }
-      } catch (e) {
-        // Continue checks even if URL parsing fails
-      }
-
-      if (apiKeyIsNull && effectiveOptions.headers) {
-        const h = new Headers(effectiveOptions.headers);
-        const apiKeyHeaderValue = h.get('X-API-Key') || h.get('x-api-key');
-        if (apiKeyHeaderValue) {
-          apiKeyIsNull = false;
-          return originalFetch.apply(window, fetchCallArgs);
-        }
-      }
-
-      if (apiKeyIsNull && effectiveOptions.method && ['POST', 'PUT', 'PATCH'].includes(effectiveOptions.method.toUpperCase()) && typeof bodyForApiKeyCheck === 'string') {
-        try {
-          const bodyData = JSON.parse(bodyForApiKeyCheck);
-          if (bodyData && bodyData.apiKey) {
-            apiKeyIsNull = false;
-            return originalFetch.apply(window, fetchCallArgs);
-          }
-        } catch (e) {
-          // Ignore JSON parsing errors
-        }
-      }
-
-      if(apiKeyIsNull) {
-        const promiseId = nextPromiseId++;
-        const promise = new Promise((resolve) => {
-          pendingFetchResolvers[promiseId] = (resolvedResponse) => {
-            delete pendingFetchResolvers[promiseId];
-            resolve(resolvedResponse);
-          };
-        });
-
-        let serializedBodyForPostMessage;
-        if (typeof bodyForPostMessage === 'string' || bodyForPostMessage == null) {
-            serializedBodyForPostMessage = bodyForPostMessage;
-        } else if (bodyForPostMessage instanceof ReadableStream) {
-            serializedBodyForPostMessage = null;
-        } else {
-            try {
-                serializedBodyForPostMessage = JSON.stringify(bodyForPostMessage);
-            } catch (e) {
-                serializedBodyForPostMessage = null;
-            }
-        }
-
-        const messageOptions = {
-            method: effectiveOptions.method,
-            headers: Object.fromEntries(new Headers(effectiveOptions.headers).entries()),
-            body: serializedBodyForPostMessage
-        };
-
-        window.parent.postMessage({
-          type: 'requestFetch',
-          url: actualUrl,
-          modelName: modelName,
-          options: messageOptions,
-          promiseId: promiseId,
-        }, '*');
-
-        return promise;
-      }
-      return originalFetch.apply(window, fetchCallArgs);
-    }
-    return originalFetch.apply(window, fetchCallArgs);
-  };
-
-  window.addEventListener('message', function(event) {
-    if (event.data && event.data.type === 'resolveFetch') {
-      const { promiseId, response } = event.data;
-      if (pendingFetchResolvers[promiseId]) {
-        try {
-          const reconstructedResponse = new Response(response.body, {
-            status: response.status,
-            statusText: response.statusText,
-            headers: new Headers(response.headers),
-          });
-          pendingFetchResolvers[promiseId](reconstructedResponse);
-        } catch (error) {
-          pendingFetchResolvers[promiseId](new Response(null, { status: 500, statusText: "Interceptor Response Reconstruction Error" }));
-        }
-      }
-    }
-  });
-
-}))({"textModelName":"gemini-3-flash-preview","imageModelName":"imagen-4.0-generate-001","imageEditModelName":"gemini-3.1-flash-image","imageTransformModelName":"gemini-3-pro-image","videoModelName":"veo-2.0-generate-001","ttsModelName":"gemini-2.5-flash-preview-tts","deprecatedTextModelNames":["gemini-2.0-flash","gemini-2.5-flash","gemini-2.5-flash-preview-04-17","gemini-2.5-flash-preview-05-20","gemini-2.5-flash-preview-09-2025"],"deprecatedImageModelNames":["imagen-3.0-generate-001","imagen-3.0-generate-002"],"deprecatedGenerateImageModelNames":["gemini-2.5-flash-image-preview","gemini-2.5-flash-image","gemini-3.1-flash-image-preview"],"deprecatedImageTransformModelNames":["gemini-3-pro-image-preview-11-2025"]})</script><script data-bard-client-injected="true">(function() {
-  const OVERLAY_SELECTOR =
-    'dialog[open], [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [role="combobox"]';
-
-  function isVisibleOverlay(element) {
-    if (element.closest('[hidden], [aria-hidden="true"], [inert]')) {
-      return false;
-    }
-    if (window.getComputedStyle(element).visibility === 'hidden') {
-      return false;
-    }
-    for (let cur = element; cur; cur = cur.parentElement) {
-      if (window.getComputedStyle(cur).display === 'none') {
-        return false;
-      }
-    }
-    return true;
-  }
-
-  function hasOpenOverlay() {
-    const candidates = document.querySelectorAll(OVERLAY_SELECTOR);
-    for (let i = 0; i < candidates.length; i++) {
-      if (isVisibleOverlay(candidates[i])) {
-        return true;
-      }
-    }
-    try {
-      if (document.querySelector('[popover]:popover-open')) {
-        return true;
-      }
-    } catch (e) {
-      // Ignore engines that do not support :popover-open.
-    }
-    return false;
-  }
-
-  function isNonEmptySearchInput(target) {
-    return (
-      Boolean(target) &&
-      target.tagName === 'INPUT' &&
-      typeof target.type === 'string' &&
-      target.type.toLowerCase() === 'search' &&
-      typeof target.value === 'string' &&
-      target.value.length > 0
-    );
-  }
-
-  function shouldIgnoreEscape(event) {
-    return (
-      event.key !== 'Escape' ||
-      event.altKey ||
-      event.ctrlKey ||
-      event.metaKey ||
-      event.shiftKey ||
-      event.isComposing ||
-      event.repeat ||
-      event.keyCode === 229 ||
-      isNonEmptySearchInput(event.target)
-    );
-  }
-
-  let shouldIgnoreCaptureState = false;
-
-  window.addEventListener(
-    'keydown',
-    function(event) {
-      if (event.key === 'Escape') {
-        shouldIgnoreCaptureState =
-          hasOpenOverlay() || isNonEmptySearchInput(event.target);
-      }
-    },
-    {capture: true},
-  );
-
-  window.addEventListener('keydown', function(event) {
-    if (
-      shouldIgnoreEscape(event) ||
-      event.defaultPrevented ||
-      shouldIgnoreCaptureState
-    ) {
-      return;
-    }
-    const wasBlockedOnCapture = shouldIgnoreCaptureState;
-    queueMicrotask(function() {
-      if (event.defaultPrevented || wasBlockedOnCapture) {
-        return;
-      }
-      if (window.parent && window.parent !== window) {
-        window.parent.postMessage({'type': 'escapeKey'}, '*');
-      }
-    });
-  });
-})();</script><script data-bard-client-injected="true">(function() {
-  function normalizeSlug(str) {
-    try {
-      return str
-        .trim()
-        .toLowerCase()
-        .replace(/[^p{L}p{N}s_-]/gu, '')
-        .replace(/s+/g, '-');
-    } catch (e) {
-      return str
-        .trim()
-        .toLowerCase()
-        .replace(/[^a-z0-9s_-]/g, '')
-        .replace(/s+/g, '-');
-    }
-  }
-
-  function findTargetElement(hash) {
-    if (!hash || hash === '#') {
-      return null;
-    }
-    const rawId = hash.startsWith('#') ? hash.slice(1) : hash;
-    let decodedId = rawId;
-    try {
-      decodedId = decodeURIComponent(rawId);
-    } catch (e) {
-      // Ignore URI malformed errors.
-    }
-
-    // 1. Direct ID match (raw and decoded).
-    let target = document.getElementById(rawId) || document.getElementById(decodedId);
-    if (target) {
-      return target;
-    }
-
-    // 2. Name attribute match (<a name="...">).
-    try {
-      if (typeof CSS !== 'undefined' && CSS.escape) {
-        target =
-          document.querySelector('[name="' + CSS.escape(rawId) + '"]') ||
-          document.querySelector('[name="' + CSS.escape(decodedId) + '"]');
-      } else {
-        const namedElements = document.getElementsByName(rawId);
-        if (namedElements && namedElements.length > 0) {
-          return namedElements[0];
-        }
-      }
-    } catch (e) {
-      // Ignore querySelector syntax errors.
-    }
-    if (target) {
-      return target;
-    }
-
-    // 3. Match heading text by slug (for Markdown TOCs where headings lack explicit IDs).
-    const targetSlug = normalizeSlug(decodedId);
-    if (targetSlug) {
-      for (const heading of document.querySelectorAll('h1, h2, h3, h4, h5, h6')) {
-        if (normalizeSlug(heading.textContent || '') === targetSlug) {
-          return heading;
-        }
-      }
-    }
-
-    return null;
-  }
-
-  document.addEventListener('click', function(event) {
-    const target = event.target;
-    const anchor = target && typeof target.closest === 'function' ? target.closest('a') : null;
-    if (!anchor) {
-      return;
-    }
-
-    const href = anchor.getAttribute('href');
-    if (
-      !href ||
-      href.trim().toLowerCase().startsWith('javascript:') ||
-      anchor.hasAttribute('download')
-    ) {
-      return;
-    }
-
-    // Check if the link is an in-page hash / anchor link.
-    if (href.startsWith('#')) {
-      event.preventDefault();
-      const targetElement = findTargetElement(href);
-      if (targetElement) {
-        targetElement.scrollIntoView({behavior: 'smooth', block: 'start'});
-      }
-      return;
-    }
-
-    // Check if the URL has the same origin/pathname but with a hash.
-    try {
-      const url = new URL(anchor.href, window.location.href);
-      if (
-        url.hash &&
-        url.origin === window.location.origin &&
-        url.pathname === window.location.pathname
-      ) {
-        event.preventDefault();
-        const targetElement = findTargetElement(url.hash);
-        if (targetElement) {
-          targetElement.scrollIntoView({behavior: 'smooth', block: 'start'});
-        }
-        return;
-      }
-    } catch (e) {
-      // Fall through if URL parsing fails.
-    }
-
-    // For all external or full navigation links, prevent iframe-level navigation
-    // (which breaks in AGSA WebView or sandboxed iframes) and ensure they open
-    // safely in a new tab/window.
-    if (anchor.target !== '_blank') {
-      event.preventDefault();
-      window.open(anchor.href, '_blank', 'noopener,noreferrer');
-    }
-  }, {capture: true});
-})();</script><script data-bard-client-injected="true">(function(){'use strict';function a(){window.parent.postMessage({type:"interaction"},"*")}window.addEventListener("click",a,{capture:!0,passive:!0});window.addEventListener("touchstart",a,{capture:!0,passive:!0});window.addEventListener("keydown",a,{capture:!0,passive:!0});}).call(this);
-</script><script data-bard-client-injected="true">(function() {
-  const originalConsoleLog = console.log;
-  const originalConsoleError = console.error;
-
-    /**
-   * Normalizes an error event or a promise rejection reason into a structured error object.
-   * @param {*} errorEventOrReason The error object or reason.
-   * @return {object} Structured error data { message, name, stack }.
-   */
-  function getErrorObject(errorEventOrReason) {
-    if (errorEventOrReason instanceof Error) {
-      return {
-        message: errorEventOrReason.message,
-        name: errorEventOrReason.name,
-        stack: errorEventOrReason.stack,
-      };
-    }
-    // Fallback for non-Error objects.
-    try {
-      return {
-        message: JSON.stringify(errorEventOrReason),
-        name: 'UnknownErrorType',
-        stack: null,
-      };
-    } catch (e) {
-      return {
-        message: String(errorEventOrReason),
-        name: 'UnknownErrorTypeNonStringifiable',
-        stack: null,
-      };
-    }
-  }
-
-  /**
-   * Converts an array of arguments (from log/error) into a single string.
-   * Handles Error objects specially to include their message and stack.
-   * @param {Array<*>} args - Arguments passed to console methods.
-   * @return {string} A string representation of the arguments.
-   */
-  function stringifyArgs(args) {
-    return args
-      .map((arg) => {
-        if (arg instanceof Error) {
-          const {message, stack} = arg;
-          return `Error: ${message}${stack ? ('\nStack: ' + stack) : ''}`;
-        }
-        if (typeof arg === 'object' && arg !== null) {
-          try {
-            return JSON.stringify(arg);
-          } catch (error) {
-            return '[Circular Object]';
-          }
-        } else {
-          return String(arg);
-        }
-      })
-      .join(' ');
-  }
-
-  console.log = function(...args) {
-    const logString = stringifyArgs(args);
-    window.parent.postMessage({ type: 'log', message: logString }, '*');
-    originalConsoleLog.apply(console, args);
-  };
-
-  console.error = function(...args) {
-    let errorData;
-    if (args.length > 0 && args[0] instanceof Error) {
-      const err = args[0];
-      // If the first arg is an Error, capture its details.
-      errorData = {
-        type: 'error',
-        source: 'CONSOLE_ERROR',
-        ...getErrorObject(err),
-        rawArgsString: stringifyArgs(args.slice(1)),
-        timestamp: new Date().toISOString(),
-      };
-    } else {
-      // If not an Error object, treat all args as a general error message.
-      errorData = {
-        type: 'error',
-        source: 'CONSOLE_ERROR',
-        message: stringifyArgs(args),
-        name: 'ConsoleLoggedError',
-        stack: null,
-        timestamp: new Date().toISOString(),
-      };
-    }
-    window.parent.postMessage(errorData, '*');
-    originalConsoleError.apply(console, args);
-  };
-
-  // Listen for global unhandled synchronous errors.
-  window.addEventListener('error', function(event) {
-    const errorDetails = event.error ? getErrorObject(event.error) : {
-      message: event.message,
-      name: 'GlobalError',
-      stack: null,
-      filename: event.filename,
-      lineno: event.lineno,
-      colno: event.colno,
-    };
-
-    window.parent.postMessage({
-      type: 'error',
-      source: 'global',
-      ...errorDetails,
-      message: errorDetails.message || event.message,
-      timestamp: new Date().toISOString(),
-    }, '*');
-  });
-
-  // Listen for unhandled promise rejections (asynchronous errors).
-  window.addEventListener('unhandledrejection', function(event) {
-    const errorDetails = getErrorObject(event.reason);
-
-    window.parent.postMessage({
-      type: 'error',
-      source: 'unhandledrejection',
-      ...errorDetails,
-      message: errorDetails.message || 'Unhandled Promise Rejection',
-      timestamp: new Date().toISOString(),
-    }, '*');
-  });
-
-})();</script>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>On this Day 07 December is Your Happiest Day — Happy Birthday My Baby Girl</title>
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts: Inter & JetBrains Mono -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&amp;display=swap" rel="stylesheet">
-  <!-- Canvas Confetti -->
-  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js" crossorigin="anonymous"></script>
-
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'sans-serif'],
-            mono: ['JetBrains Mono', 'monospace'],
-          },
-          colors: {
-            gh: {
-              bg: '#0d1117',
-              card: '#161b22',
-              elevated: '#1c2128',
-              border: '#30363d',
-              text: '#e6edf3',
-              muted: '#8b949e',
-              pink: '#ff6b9d',
-              pinkHover: '#ff85b0',
-              green: '#3fb950',
-              gold: '#f0b429',
-              blue: '#58a6ff',
-              purple: '#bc8cff'
-            }
-          },
-          animation: {
-            'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
-            'blink': 'blink 1s step-end infinite',
-            'float': 'float 4s ease-in-out infinite',
-          },
-          keyframes: {
-            blink: {
-              '0%, 100%': { opacity: '1' },
-              '50%': { opacity: '0' },
-            },
-            float: {
-              '0%, 100%': { transform: 'translateY(0px)' },
-              '50%': { transform: 'translateY(-6px)' },
-            }
-          }
-        }
-      }
-    }
-  </script>
-
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>07 December — Happy Birthday My Baby Girl</title>
   <style>
+    :root {
+      --bg: #0b0e14;
+      --surface: #131822;
+      --surface-2: #1a2130;
+      --border: #263044;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --pink: #ff5c8a;
+      --pink-glow: rgba(255, 92, 138, 0.35);
+      --green: #3fb950;
+      --cyan: #58a6ff;
+      --yellow: #e3b341;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
     body {
-      background-color: #0d1117;
-      color: #e6edf3;
+      background: radial-gradient(circle at top, #161b29 0%, var(--bg) 65%);
+      color: var(--text);
+      font-family: var(--sans);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
       overflow-x: hidden;
     }
 
-    /* Subtle grid background */
-    .bg-dev-grid {
-      background-size: 32px 32px;
-      background-image: 
-        linear-gradient(to right, rgba(48, 54, 61, 0.22) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(48, 54, 61, 0.22) 1px, transparent 1px);
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 999;
     }
 
-    /* Custom scrollbar */
-    ::-webkit-scrollbar {
+    .container {
+      width: 100%;
+      max-width: 720px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .hidden { display: none !important; }
+
+    /* Terminal Window (Stage 1 & 2) */
+    .terminal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      overflow: hidden;
+    }
+
+    .terminal-bar {
+      background: var(--surface-2);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .dot { width: 12px; height: 12px; border-radius: 50%; }
+    .dot.red { background: #ff5f56; }
+    .dot.yellow { background: #ffbd2e; }
+    .dot.green { background: #27c93f; }
+
+    .terminal-title {
+      margin-left: 8px;
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .terminal-body {
+      padding: 24px;
+      font-family: var(--mono);
+      font-size: 0.92rem;
+      line-height: 1.7;
+    }
+
+    .log-line { margin-bottom: 8px; }
+    .ok { color: var(--green); font-weight: 700; }
+    .info { color: var(--cyan); }
+    .highlight { color: var(--pink); font-weight: 700; }
+
+    .prompt-box {
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .cmd-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .cmd-input {
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid var(--pink);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 0.95rem;
+      padding: 4px 6px;
+      width: 140px;
+      outline: none;
+    }
+
+    .btn {
+      background: linear-gradient(135deg, #ff5c8a, #d9386a);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 11px 18px;
+      font-family: var(--mono);
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 0 20px var(--pink-glow);
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+
+    .btn:hover { transform: translateY(-1px); }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled {
+      background: var(--surface-2);
+      color: var(--muted);
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+
+    .btn-outline {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      box-shadow: none;
+    }
+
+    .btn-outline:hover { border-color: var(--pink); }
+
+    /* Stage 2: 2FA Checks */
+    .check-item {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .check-item.passed {
+      border-color: var(--green);
+      background: rgba(63, 185, 80, 0.08);
+    }
+
+    /* Stage 3: Main Celebration Dashboard */
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+    }
+
+    .pulse {
       width: 8px;
       height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 8px var(--green);
     }
-    ::-webkit-scrollbar-track {
+
+    .hero {
+      background: linear-gradient(145deg, #191f2e 0%, #141824 100%);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 32px 24px;
+      text-align: center;
+      margin-bottom: 18px;
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.45);
+    }
+
+    .event-tag {
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      color: var(--cyan);
+      letter-spacing: 0.08em;
+      margin-bottom: 12px;
+    }
+
+    .hero h1 {
+      font-size: clamp(1.45rem, 4vw, 2.1rem);
+      line-height: 1.3;
+      margin-bottom: 10px;
+      background: linear-gradient(90deg, #ffffff, #ff9ebb);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero h2 {
+      font-size: clamp(1.15rem, 3vw, 1.5rem);
+      color: var(--pink);
+      font-weight: 700;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+      overflow-x: auto;
+    }
+
+    .tab-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-family: var(--mono);
+      font-size: 0.84rem;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn.active {
+      background: var(--surface-2);
+      border-color: var(--pink);
+      color: var(--text);
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px;
+    }
+
+    .letter-header {
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      color: var(--muted);
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .letter-body {
+      font-size: 1rem;
+      line-height: 1.75;
+      white-space: pre-line;
+      color: #dce3ec;
+    }
+
+    .letter-footer {
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    /* API Vouchers */
+    .voucher {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+    }
+
+    .voucher-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .method {
+      background: rgba(63, 185, 80, 0.15);
+      color: var(--green);
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      margin-right: 6px;
+    }
+
+    .endpoint {
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      color: var(--cyan);
+    }
+
+    .voucher-desc {
+      margin-top: 8px;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .api-response {
+      margin-top: 10px;
       background: #0d1117;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #30363d;
-      border-radius: 4px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: #484f58;
+      border: 1px solid var(--green);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      color: var(--green);
     }
 
-    /* Smooth stage transitions */
-    .stage-transition {
-      transition: opacity 0.45s ease, transform 0.45s ease;
+    /* Mini-Game */
+    .game-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      font-family: var(--mono);
+      font-size: 0.88rem;
+      flex-wrap: wrap;
+      gap: 8px;
     }
-    .stage-hidden {
-      opacity: 0;
-      transform: translateY(14px);
-      pointer-events: none;
-      display: none;
-    }
-    .stage-visible {
-      opacity: 1;
-      transform: translateY(0);
+
+    #game-canvas {
+      width: 100%;
+      height: 290px;
+      background: #0d1117;
+      border: 1px solid var(--border);
+      border-radius: 10px;
       display: block;
+      touch-action: none;
     }
 
-    /* Game canvas touch handling */
-    #heart-game-canvas {
-      touch-action: none;
-      user-select: none;
-      -webkit-user-select: none;
+    .secret-box {
+      margin-top: 14px;
+      background: rgba(255, 92, 138, 0.12);
+      border: 1px solid var(--pink);
+      border-radius: 10px;
+      padding: 16px;
+      text-align: center;
     }
   </style>
-<style>*, ::before, ::after{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/* ! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com */*,::after,::before{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}::after,::before{--tw-content:''}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:Inter, sans-serif;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:JetBrains Mono, monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.pointer-events-none{pointer-events:none}.pointer-events-auto{pointer-events:auto}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.sticky{position:sticky}.inset-0{inset:0px}.-bottom-24{bottom:-6rem}.-left-24{left:-6rem}.-right-24{right:-6rem}.-top-24{top:-6rem}.bottom-5{bottom:1.25rem}.right-5{right:1.25rem}.top-0{top:0px}.z-10{z-index:10}.z-30{z-index:30}.z-50{z-index:50}.mx-auto{margin-left:auto;margin-right:auto}.my-8{margin-top:2rem;margin-bottom:2rem}.mb-1{margin-bottom:0.25rem}.mt-0\.5{margin-top:0.125rem}.mt-1{margin-top:0.25rem}.block{display:block}.inline-block{display:inline-block}.flex{display:flex}.inline-flex{display:inline-flex}.grid{display:grid}.hidden{display:none}.h-1\.5{height:0.375rem}.h-2{height:0.5rem}.h-3{height:0.75rem}.h-3\.5{height:0.875rem}.h-4{height:1rem}.h-72{height:18rem}.h-8{height:2rem}.h-\[340px\]{height:340px}.h-full{height:100%}.min-h-\[300px\]{min-height:300px}.min-h-screen{min-height:100vh}.w-10{width:2.5rem}.w-2{width:0.5rem}.w-3{width:0.75rem}.w-3\.5{width:0.875rem}.w-4{width:1rem}.w-72{width:18rem}.w-8{width:2rem}.w-full{width:100%}.max-w-2xl{max-width:42rem}.max-w-4xl{max-width:56rem}.max-w-5xl{max-width:64rem}.max-w-lg{max-width:32rem}.max-w-md{max-width:28rem}.max-w-sm{max-width:24rem}.max-w-xl{max-width:36rem}.max-w-xs{max-width:20rem}.flex-1{flex:1 1 0%}.shrink-0{flex-shrink:0}.transform{transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}@keyframes float{0%, 100%{transform:translateY(0px)}50%{transform:translateY(-6px)}}.animate-float{animation:float 4s ease-in-out infinite}@keyframes ping{75%, 100%{transform:scale(2);opacity:0}}.animate-ping{animation:ping 1s cubic-bezier(0, 0, 0.2, 1) infinite}.cursor-pointer{cursor:pointer}.grid-cols-1{grid-template-columns:repeat(1, minmax(0, 1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-center{align-items:center}.justify-end{justify-content:flex-end}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1{gap:0.25rem}.gap-1\.5{gap:0.375rem}.gap-2{gap:0.5rem}.gap-2\.5{gap:0.625rem}.gap-3{gap:0.75rem}.gap-4{gap:1rem}.space-y-2\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.625rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.625rem * var(--tw-space-y-reverse))}.space-y-3 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.75rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.75rem * var(--tw-space-y-reverse))}.space-y-4 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem * var(--tw-space-y-reverse))}.space-y-5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1.25rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1.25rem * var(--tw-space-y-reverse))}.space-y-6 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1.5rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1.5rem * var(--tw-space-y-reverse))}.self-start{align-self:flex-start}.overflow-hidden{overflow:hidden}.overflow-x-auto{overflow-x:auto}.overflow-y-auto{overflow-y:auto}.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.whitespace-nowrap{white-space:nowrap}.whitespace-pre-line{white-space:pre-line}.rounded{border-radius:0.25rem}.rounded-2xl{border-radius:1rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:0.5rem}.rounded-xl{border-radius:0.75rem}.border{border-width:1px}.border-b{border-bottom-width:1px}.border-b-2{border-bottom-width:2px}.border-t{border-top-width:1px}.border-none{border-style:none}.border-gh-border{--tw-border-opacity:1;border-color:rgb(48 54 61 / var(--tw-border-opacity, 1))}.border-gh-border\/60{border-color:rgb(48 54 61 / 0.6)}.border-gh-border\/80{border-color:rgb(48 54 61 / 0.8)}.border-gh-green\/40{border-color:rgb(63 185 80 / 0.4)}.border-gh-pink{--tw-border-opacity:1;border-color:rgb(255 107 157 / var(--tw-border-opacity, 1))}.border-gh-pink\/30{border-color:rgb(255 107 157 / 0.3)}.border-gh-pink\/40{border-color:rgb(255 107 157 / 0.4)}.border-gh-pink\/50{border-color:rgb(255 107 157 / 0.5)}.border-gh-purple\/40{border-color:rgb(188 140 255 / 0.4)}.border-transparent{border-color:transparent}.border-gh-border\/70{border-color:rgb(48 54 61 / 0.7)}.border-gh-green\/60{border-color:rgb(63 185 80 / 0.6)}.bg-\[\#27c93f\]{--tw-bg-opacity:1;background-color:rgb(39 201 63 / var(--tw-bg-opacity, 1))}.bg-\[\#ff5f56\]{--tw-bg-opacity:1;background-color:rgb(255 95 86 / var(--tw-bg-opacity, 1))}.bg-\[\#ffbd2e\]{--tw-bg-opacity:1;background-color:rgb(255 189 46 / var(--tw-bg-opacity, 1))}.bg-black\/75{background-color:rgb(0 0 0 / 0.75)}.bg-gh-bg{--tw-bg-opacity:1;background-color:rgb(13 17 23 / var(--tw-bg-opacity, 1))}.bg-gh-bg\/80{background-color:rgb(13 17 23 / 0.8)}.bg-gh-bg\/85{background-color:rgb(13 17 23 / 0.85)}.bg-gh-bg\/90{background-color:rgb(13 17 23 / 0.9)}.bg-gh-card{--tw-bg-opacity:1;background-color:rgb(22 27 34 / var(--tw-bg-opacity, 1))}.bg-gh-card\/90{background-color:rgb(22 27 34 / 0.9)}.bg-gh-elevated{--tw-bg-opacity:1;background-color:rgb(28 33 40 / var(--tw-bg-opacity, 1))}.bg-gh-green{--tw-bg-opacity:1;background-color:rgb(63 185 80 / var(--tw-bg-opacity, 1))}.bg-gh-green\/15{background-color:rgb(63 185 80 / 0.15)}.bg-gh-green\/20{background-color:rgb(63 185 80 / 0.2)}.bg-gh-pink{--tw-bg-opacity:1;background-color:rgb(255 107 157 / var(--tw-bg-opacity, 1))}.bg-gh-pink\/15{background-color:rgb(255 107 157 / 0.15)}.bg-gh-pink\/20{background-color:rgb(255 107 157 / 0.2)}.bg-gh-purple\/20{background-color:rgb(188 140 255 / 0.2)}.bg-transparent{background-color:transparent}.bg-gh-blue\/15{background-color:rgb(88 166 255 / 0.15)}.bg-gh-elevated\/95{background-color:rgb(28 33 40 / 0.95)}.bg-gradient-to-br{background-image:linear-gradient(to bottom right, var(--tw-gradient-stops))}.bg-gradient-to-r{background-image:linear-gradient(to right, var(--tw-gradient-stops))}.from-gh-bg{--tw-gradient-from:#0d1117 var(--tw-gradient-from-position);--tw-gradient-to:rgb(13 17 23 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.from-gh-pink{--tw-gradient-from:#ff6b9d var(--tw-gradient-from-position);--tw-gradient-to:rgb(255 107 157 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.from-gh-pink\/20{--tw-gradient-from:rgb(255 107 157 / 0.2) var(--tw-gradient-from-position);--tw-gradient-to:rgb(255 107 157 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.from-white{--tw-gradient-from:#fff var(--tw-gradient-from-position);--tw-gradient-to:rgb(255 255 255 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.via-gh-pink{--tw-gradient-to:rgb(255 107 157 / 0)  var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), #ff6b9d var(--tw-gradient-via-position), var(--tw-gradient-to)}.to-\[\#ff4d88\]{--tw-gradient-to:#ff4d88 var(--tw-gradient-to-position)}.to-gh-elevated{--tw-gradient-to:#1c2128 var(--tw-gradient-to-position)}.to-gh-green{--tw-gradient-to:#3fb950 var(--tw-gradient-to-position)}.to-gh-purple{--tw-gradient-to:#bc8cff var(--tw-gradient-to-position)}.to-gh-purple\/20{--tw-gradient-to:rgb(188 140 255 / 0.2) var(--tw-gradient-to-position)}.bg-clip-text{-webkit-background-clip:text;background-clip:text}.p-2{padding:0.5rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.p-6{padding:1.5rem}.p-2\.5{padding:0.625rem}.px-1\.5{padding-left:0.375rem;padding-right:0.375rem}.px-2{padding-left:0.5rem;padding-right:0.5rem}.px-2\.5{padding-left:0.625rem;padding-right:0.625rem}.px-3{padding-left:0.75rem;padding-right:0.75rem}.px-3\.5{padding-left:0.875rem;padding-right:0.875rem}.px-4{padding-left:1rem;padding-right:1rem}.px-5{padding-left:1.25rem;padding-right:1.25rem}.py-0\.5{padding-top:0.125rem;padding-bottom:0.125rem}.py-1{padding-top:0.25rem;padding-bottom:0.25rem}.py-1\.5{padding-top:0.375rem;padding-bottom:0.375rem}.py-2{padding-top:0.5rem;padding-bottom:0.5rem}.py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem}.py-3{padding-top:0.75rem;padding-bottom:0.75rem}.py-3\.5{padding-top:0.875rem;padding-bottom:0.875rem}.py-4{padding-top:1rem;padding-bottom:1rem}.py-8{padding-top:2rem;padding-bottom:2rem}.pb-4{padding-bottom:1rem}.pt-1{padding-top:0.25rem}.pt-2{padding-top:0.5rem}.pt-3{padding-top:0.75rem}.pt-4{padding-top:1rem}.text-left{text-align:left}.text-center{text-align:center}.text-right{text-align:right}.font-mono{font-family:JetBrains Mono, monospace}.font-sans{font-family:Inter, sans-serif}.text-2xl{font-size:1.5rem;line-height:2rem}.text-3xl{font-size:1.875rem;line-height:2.25rem}.text-\[11px\]{font-size:11px}.text-base{font-size:1rem;line-height:1.5rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:0.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:0.75rem;line-height:1rem}.font-bold{font-weight:700}.font-extrabold{font-weight:800}.font-medium{font-weight:500}.font-normal{font-weight:400}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.leading-relaxed{line-height:1.625}.leading-tight{line-height:1.25}.tracking-tight{letter-spacing:-0.025em}.tracking-wider{letter-spacing:0.05em}.text-gh-blue{--tw-text-opacity:1;color:rgb(88 166 255 / var(--tw-text-opacity, 1))}.text-gh-gold{--tw-text-opacity:1;color:rgb(240 180 41 / var(--tw-text-opacity, 1))}.text-gh-green{--tw-text-opacity:1;color:rgb(63 185 80 / var(--tw-text-opacity, 1))}.text-gh-muted{--tw-text-opacity:1;color:rgb(139 148 158 / var(--tw-text-opacity, 1))}.text-gh-pink{--tw-text-opacity:1;color:rgb(255 107 157 / var(--tw-text-opacity, 1))}.text-gh-purple{--tw-text-opacity:1;color:rgb(188 140 255 / var(--tw-text-opacity, 1))}.text-gh-text{--tw-text-opacity:1;color:rgb(230 237 243 / var(--tw-text-opacity, 1))}.text-red-400{--tw-text-opacity:1;color:rgb(248 113 113 / var(--tw-text-opacity, 1))}.text-transparent{color:transparent}.text-white{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.underline{-webkit-text-decoration-line:underline;text-decoration-line:underline}.antialiased{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}.shadow-2xl{--tw-shadow:0 25px 50px -12px rgb(0 0 0 / 0.25);--tw-shadow-colored:0 25px 50px -12px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-lg{--tw-shadow:0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color), 0 4px 6px -4px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-sm{--tw-shadow:0 1px 2px 0 rgb(0 0 0 / 0.05);--tw-shadow-colored:0 1px 2px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-md{--tw-shadow:0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 4px 6px -1px var(--tw-shadow-color), 0 2px 4px -2px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-xl{--tw-shadow:0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 20px 25px -5px var(--tw-shadow-color), 0 8px 10px -6px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-black\/60{--tw-shadow-color:rgb(0 0 0 / 0.6);--tw-shadow:var(--tw-shadow-colored)}.shadow-gh-pink\/20{--tw-shadow-color:rgb(255 107 157 / 0.2);--tw-shadow:var(--tw-shadow-colored)}.shadow-gh-pink\/25{--tw-shadow-color:rgb(255 107 157 / 0.25);--tw-shadow:var(--tw-shadow-colored)}.outline-none{outline:2px solid transparent;outline-offset:2px}.blur-3xl{--tw-blur:blur(64px);filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.drop-shadow-sm{--tw-drop-shadow:drop-shadow(0 1px 1px rgb(0 0 0 / 0.05));filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.backdrop-blur-md{--tw-backdrop-blur:blur(12px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.backdrop-blur-sm{--tw-backdrop-blur:blur(4px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition{transition-property:color, background-color, border-color, fill, stroke, opacity, box-shadow, transform, filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-all{transition-property:all;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.duration-200{transition-duration:200ms}.duration-500{transition-duration:500ms}.duration-300{transition-duration:300ms}.selection\:bg-gh-pink\/30 *::selection{background-color:rgb(255 107 157 / 0.3)}.selection\:text-gh-pink *::selection{--tw-text-opacity:1;color:rgb(255 107 157 / var(--tw-text-opacity, 1))}.selection\:bg-gh-pink\/30::selection{background-color:rgb(255 107 157 / 0.3)}.selection\:text-gh-pink::selection{--tw-text-opacity:1;color:rgb(255 107 157 / var(--tw-text-opacity, 1))}.placeholder\:text-gh-muted\/60::placeholder{color:rgb(139 148 158 / 0.6)}.focus-within\:border-gh-pink:focus-within{--tw-border-opacity:1;border-color:rgb(255 107 157 / var(--tw-border-opacity, 1))}.hover\:border-gh-gold:hover{--tw-border-opacity:1;border-color:rgb(240 180 41 / var(--tw-border-opacity, 1))}.hover\:border-gh-pink:hover{--tw-border-opacity:1;border-color:rgb(255 107 157 / var(--tw-border-opacity, 1))}.hover\:border-gh-muted\/60:hover{border-color:rgb(139 148 158 / 0.6)}.hover\:bg-gh-border:hover{--tw-bg-opacity:1;background-color:rgb(48 54 61 / var(--tw-bg-opacity, 1))}.hover\:bg-gh-elevated:hover{--tw-bg-opacity:1;background-color:rgb(28 33 40 / var(--tw-bg-opacity, 1))}.hover\:bg-gh-green\/30:hover{background-color:rgb(63 185 80 / 0.3)}.hover\:bg-gh-pinkHover:hover{--tw-bg-opacity:1;background-color:rgb(255 133 176 / var(--tw-bg-opacity, 1))}.hover\:bg-gh-pink:hover{--tw-bg-opacity:1;background-color:rgb(255 107 157 / var(--tw-bg-opacity, 1))}.hover\:from-gh-pinkHover:hover{--tw-gradient-from:#ff85b0 var(--tw-gradient-from-position);--tw-gradient-to:rgb(255 133 176 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.hover\:to-gh-pink:hover{--tw-gradient-to:#ff6b9d var(--tw-gradient-to-position)}.hover\:text-gh-pink:hover{--tw-text-opacity:1;color:rgb(255 107 157 / var(--tw-text-opacity, 1))}.hover\:text-gh-text:hover{--tw-text-opacity:1;color:rgb(230 237 243 / var(--tw-text-opacity, 1))}.hover\:text-white:hover{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.hover\:opacity-95:hover{opacity:0.95}.focus\:border-gh-pink:focus{--tw-border-opacity:1;border-color:rgb(255 107 157 / var(--tw-border-opacity, 1))}.active\:scale-95:active{--tw-scale-x:.95;--tw-scale-y:.95;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.active\:scale-\[0\.99\]:active{--tw-scale-x:0.99;--tw-scale-y:0.99;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.active\:scale-\[0\.98\]:active{--tw-scale-x:0.98;--tw-scale-y:0.98;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.group:hover .group-hover\:text-gh-text{--tw-text-opacity:1;color:rgb(230 237 243 / var(--tw-text-opacity, 1))}@media (min-width: 640px){.sm\:block{display:block}.sm\:inline{display:inline}.sm\:h-\[380px\]{height:380px}.sm\:w-auto{width:auto}.sm\:grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.sm\:flex-row{flex-direction:row}.sm\:items-center{align-items:center}.sm\:gap-2{gap:0.5rem}.sm\:self-auto{align-self:auto}.sm\:p-10{padding:2.5rem}.sm\:p-6{padding:1.5rem}.sm\:p-7{padding:1.75rem}.sm\:p-8{padding:2rem}.sm\:px-0{padding-left:0px;padding-right:0px}.sm\:px-3{padding-left:0.75rem;padding-right:0.75rem}.sm\:py-1\.5{padding-top:0.375rem;padding-bottom:0.375rem}.sm\:py-12{padding-top:3rem;padding-bottom:3rem}.sm\:text-3xl{font-size:1.875rem;line-height:2.25rem}.sm\:text-4xl{font-size:2.25rem;line-height:2.5rem}.sm\:text-base{font-size:1rem;line-height:1.5rem}.sm\:text-lg{font-size:1.125rem;line-height:1.75rem}.sm\:text-sm{font-size:0.875rem;line-height:1.25rem}}@media (min-width: 768px){.md\:grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.md\:text-\[2\.6rem\]{font-size:2.6rem}}</style></head>
-<body class="bg-gh-bg bg-dev-grid min-h-screen font-sans antialiased selection:bg-gh-pink/30 selection:text-gh-pink">
+</head>
+<body>
+  <canvas id="confetti-canvas"></canvas>
 
-  <!-- Toast Notification Container (Replaces alert()) -->
-  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0 pointer-events-none"></div>
-
-  <!-- Top Subtle Utility Bar -->
-  <header class="sticky top-0 z-30 border-b border-gh-border/80 bg-gh-bg/85 backdrop-blur-md">
-    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2.5">
-        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-gh-pink to-gh-purple flex items-center justify-center text-white font-mono font-bold text-sm shadow-lg shadow-gh-pink/20">
-          &lt;3
-        </div>
-        <div>
-          <div class="flex items-center gap-2">
-            <span class="font-mono text-xs sm:text-sm font-semibold text-gh-text">babygirl@07-december</span>
-            <span class="px-2 py-0.5 text-[11px] font-mono rounded-full bg-gh-pink/15 text-gh-pink border border-gh-pink/30">07 Dec</span>
-          </div>
-          <p class="text-[11px] text-gh-muted hidden sm:block font-mono">// Special Day • Dedicated to My Baby Girl</p>
-        </div>
+  <div class="container">
+    <!-- STAGE 1: TERMINAL BOOT -->
+    <section id="stage-1" class="terminal">
+      <div class="terminal-bar">
+        <span class="dot red"></span>
+        <span class="dot yellow"></span>
+        <span class="dot green"></span>
+        <span class="terminal-title">ssh birthday@dec07 — zsh</span>
       </div>
-
-      <div class="flex items-center gap-2">
-        <button id="confetti-trigger-btn" onclick="launchCelebrationConfetti()" title="Launch Confetti" class="p-2 sm:px-3 sm:py-1.5 rounded-lg bg-gh-card hover:bg-gh-elevated border border-gh-border text-xs font-mono text-gh-gold flex items-center gap-1.5 transition active:scale-95">
-          <span>🎉</span>
-          <span class="hidden sm:inline">Celebrate</span>
-        </button>
-        <button onclick="openConfigModal()" class="px-3 py-1.5 rounded-lg bg-gh-card hover:bg-gh-elevated border border-gh-border text-xs font-mono text-gh-text flex items-center gap-1.5 transition active:scale-95 shadow-sm">
-          <span>⚙️</span>
-          <span>config.env</span>
-        </button>
-      </div>
-    </div>
-  </header>
-
-  <!-- MAIN CONTAINER -->
-  <main class="max-w-4xl mx-auto px-4 py-8 sm:py-12">
-
-    <!-- ===================================================================== -->
-    <!-- STAGE 1: TERMINAL BOOT & SSH LOGIN                                    -->
-    <!-- ===================================================================== -->
-    <section id="stage-1" class="stage-transition stage-hidden" style="opacity: 0; transform: translateY(-10px);">
-      <div class="max-w-2xl mx-auto">
-        <!-- macOS Terminal Window -->
-        <div class="rounded-2xl bg-gh-card border border-gh-border shadow-2xl shadow-black/60 overflow-hidden">
-          <!-- Window Title Bar -->
-          <div class="bg-gh-elevated px-4 py-3 border-b border-gh-border flex items-center justify-between">
-            <div class="flex items-center gap-2">
-              <span class="w-3 h-3 rounded-full bg-[#ff5f56] inline-block"></span>
-              <span class="w-3 h-3 rounded-full bg-[#ffbd2e] inline-block"></span>
-              <span class="w-3 h-3 rounded-full bg-[#27c93f] inline-block"></span>
-            </div>
-            <div class="font-mono text-xs text-gh-muted flex items-center gap-1.5 truncate">
-              <svg class="w-3.5 h-3.5 text-gh-green shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
-              <span id="terminal-title">babygirl@07-december:~ — zsh</span>
-            </div>
-            <div class="w-10"></div>
+      <div class="terminal-body">
+        <div id="boot-logs"></div>
+        <div id="boot-action" class="prompt-box hidden">
+          <div class="cmd-row">
+            <span class="ok">guest@dec07:~$</span>
+            <input id="cmd-input" class="cmd-input" type="text" value="run" aria-label="Terminal command" />
           </div>
-
-          <!-- Terminal Output Body -->
-          <div class="p-5 sm:p-7 font-mono text-xs sm:text-sm leading-relaxed space-y-3 min-h-[300px] flex flex-col justify-between">
-            <div id="boot-logs" class="space-y-2.5">
-              <div class="text-gh-muted">babygirl@07-december:~$ <span class="text-gh-text">./init_celebration.sh</span></div>
-              <!-- Animated lines injected via JS -->
-            <div class="flex items-start gap-2 animate-fade-in"><span class="text-gh-green font-bold shrink-0">[OK]</span><span class="text-gh-text">System Date Verified: 07 December</span></div><div class="flex items-start gap-2 animate-fade-in"><span class="text-gh-green font-bold shrink-0">[OK]</span><span class="text-gh-text">Loading core module: happiest_day.sh</span></div><div class="flex items-start gap-2 animate-fade-in"><span class="text-gh-green font-bold shrink-0">[OK]</span><span class="text-gh-text">Compiling smiles, hugs &amp; late-night debug sessions...</span></div><div class="flex items-start gap-2 animate-fade-in"><span class="text-gh-gold font-bold shrink-0">[READY]</span><span class="text-gh-text">Special message unlocked for My Baby Girl.</span></div></div>
-
-            <!-- Interactive Execution Prompt (Appears after typing completes) -->
-            <div id="stage-1-controls" class="pt-4 border-t border-gh-border/60 space-y-4">
-              <form id="terminal-cmd-form" class="flex items-center gap-2 bg-gh-bg px-3.5 py-2.5 rounded-xl border border-gh-border focus-within:border-gh-pink transition">
-                <span class="text-gh-green font-bold">❯</span>
-                <input id="terminal-cmd-input" type="text" autocomplete="off" spellcheck="false" placeholder="Type 'run' or press Enter..." class="bg-transparent border-none outline-none text-gh-text w-full font-mono text-xs sm:text-sm placeholder:text-gh-muted/60">
-                <button type="submit" class="text-xs px-2.5 py-1 rounded bg-gh-elevated hover:bg-gh-border text-gh-muted hover:text-gh-text transition">
-                  Enter ↵
-                </button>
-              </form>
-
-              <div class="flex flex-col sm:flex-row items-center justify-between gap-3">
-                <span class="text-xs text-gh-muted">Or tap below to launch directly:</span>
-                <button onclick="advanceToStage2()" class="w-full sm:w-auto px-5 py-3 rounded-xl bg-gradient-to-r from-gh-pink to-[#ff4d88] hover:from-gh-pinkHover hover:to-gh-pink text-white font-mono font-semibold text-xs sm:text-sm shadow-lg shadow-gh-pink/25 transition transform active:scale-95 flex items-center justify-center gap-2 cursor-pointer">
-                  <span>▶</span>
-                  <span>Execute ./happiest_day.sh</span>
-                </button>
-              </div>
-            </div>
-          </div>
+          <button id="run-btn" class="btn">▶ Execute ./happiest_day.sh</button>
         </div>
       </div>
     </section>
 
-    <!-- ===================================================================== -->
-    <!-- STAGE 2: QUICK SECURITY CHECK (2FA MINI-PROMPT)                       -->
-    <!-- ===================================================================== -->
-    <section id="stage-2" class="stage-transition stage-hidden" style="opacity: 0; transform: translateY(-10px);">
-      <div class="max-w-xl mx-auto">
-        <div class="rounded-2xl bg-gh-card border border-gh-border shadow-2xl overflow-hidden">
-          <!-- Header -->
-          <div class="bg-gh-elevated px-5 py-3.5 border-b border-gh-border flex items-center justify-between">
-            <div class="flex items-center gap-2 font-mono text-xs sm:text-sm text-gh-gold">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
-              <span>2FA Heart Verification</span>
-            </div>
-            <span id="step-counter" class="font-mono text-xs text-gh-muted">Step 3/3</span>
-          </div>
+    <!-- STAGE 2: 2FA VERIFICATION -->
+    <section id="stage-2" class="terminal hidden">
+      <div class="terminal-bar">
+        <span class="dot red"></span>
+        <span class="dot yellow"></span>
+        <span class="dot green"></span>
+        <span class="terminal-title">security_check.sh — 2FA Verification</span>
+      </div>
+      <div class="terminal-body">
+        <p style="margin-bottom: 16px;">Complete quick verification for <span class="highlight" id="s2-her-name">My Baby Girl</span>:</p>
 
-          <!-- Progress Bar -->
-          <div class="w-full bg-gh-bg h-1.5">
-            <div id="auth-progress" class="bg-gradient-to-r from-gh-pink to-gh-green h-1.5 transition-all duration-500" style="width: 100%;"></div>
-          </div>
+        <div id="check-1" class="check-item">
+          <span>[1/3] Confirm date is <strong>07 December</strong></span>
+          <button class="btn" onclick="passCheck(1)">Verify Date</button>
+        </div>
 
-          <div class="p-6 sm:p-8 space-y-6 font-mono">
-            <!-- Step 1 -->
-            <div id="auth-step-1" class="space-y-4 hidden">
-              <div class="text-xs text-gh-green">Step 1/3: Verify identity</div>
-              <h2 class="text-base sm:text-lg font-sans font-semibold text-gh-text">
-                Confirm authenticated user identity:
-              </h2>
-              <div class="pt-2">
-                <button onclick="completeAuthStep(1)" class="w-full p-4 rounded-xl bg-gh-bg hover:bg-gh-elevated border border-gh-border hover:border-gh-pink text-left flex items-center justify-between group transition active:scale-[0.99] cursor-pointer">
-                  <span class="text-gh-pink font-semibold text-sm">[ Cutest IT Girl — My Baby Girl ]</span>
-                  <span class="text-xs text-gh-muted group-hover:text-gh-text transition">Verify →</span>
-                </button>
-              </div>
-            </div>
+        <div id="check-2" class="check-item">
+          <span>[2/3] Confirm you are the cutest birthday girl</span>
+          <button id="btn-check-2" class="btn" disabled onclick="passCheck(2)">Confirm Identity</button>
+        </div>
 
-            <!-- Step 2 -->
-            <div id="auth-step-2" class="space-y-4 hidden">
-              <div class="text-xs text-gh-green flex items-center gap-1.5">
-                <span>✓ Identity Verified</span>
-                <span class="text-gh-muted">•</span>
-                <span>Step 2/3: Confirm special date</span>
-              </div>
-              <h2 class="text-base sm:text-lg font-sans font-semibold text-gh-text">
-                Confirm today's happiest date:
-              </h2>
-              <div class="pt-2">
-                <button onclick="completeAuthStep(2)" class="w-full p-4 rounded-xl bg-gh-bg hover:bg-gh-elevated border border-gh-border hover:border-gh-gold text-left flex items-center justify-between group transition active:scale-[0.99] cursor-pointer">
-                  <span id="auth-date-label" class="text-gh-gold font-semibold text-sm">[ 07 December ]</span>
-                  <span class="text-xs text-gh-muted group-hover:text-gh-text transition">Confirm →</span>
-                </button>
-              </div>
-            </div>
-
-            <!-- Step 3 -->
-            <div id="auth-step-3" class="space-y-4">
-              <div class="text-xs text-gh-green flex items-center gap-1.5">
-                <span>✓ Date Confirmed</span>
-                <span class="text-gh-muted">•</span>
-                <span>Step 3/3: Authenticate love token</span>
-              </div>
-              <h2 class="text-base sm:text-lg font-sans font-semibold text-gh-text">
-                Love token authenticated for <span id="auth-recipient-name" class="text-gh-pink font-mono">My Baby Girl</span>. Ready to open your surprise?
-              </h2>
-              <div class="pt-2">
-                <button onclick="completeAuthStep(3)" class="w-full p-4 rounded-xl bg-gradient-to-r from-gh-pink to-[#ff4d88] hover:from-gh-pinkHover hover:to-gh-pink text-white font-semibold text-sm shadow-lg shadow-gh-pink/25 flex items-center justify-center gap-2 transition transform active:scale-95 cursor-pointer">
-                  <span>💖</span>
-                  <span>Unlock Surprise</span>
-                </button>
-              </div>
-            </div>
-          </div>
+        <div id="check-3" class="check-item">
+          <span>[3/3] Unlock your birthday surprise</span>
+          <button id="btn-check-3" class="btn" disabled onclick="unlockDashboard()">sudo deploy --force-love</button>
         </div>
       </div>
     </section>
 
-    <!-- ===================================================================== -->
-    <!-- STAGE 3: MAIN BIRTHDAY CELEBRATION DASHBOARD                          -->
-    <!-- ===================================================================== -->
-    <section id="stage-3" class="stage-transition space-y-6 stage-visible">
-      
-      <!-- Celebratory Hero Banner (Centered on the exact two requested phrases) -->
-      <div class="relative rounded-2xl bg-gh-card/90 backdrop-blur-md border border-gh-border p-6 sm:p-10 overflow-hidden shadow-2xl">
-        <!-- Decorative glow -->
-        <div class="absolute -top-24 -right-24 w-72 h-72 bg-gh-pink/20 rounded-full blur-3xl pointer-events-none"></div>
-        <div class="absolute -bottom-24 -left-24 w-72 h-72 bg-gh-purple/20 rounded-full blur-3xl pointer-events-none"></div>
+    <!-- STAGE 3: CELEBRATION DASHBOARD -->
+    <section id="stage-3" class="hidden">
+      <div class="top-bar">
+        <div class="status-pill">
+          <span class="pulse"></span>
+          <span>07 DECEMBER • SPECIAL EVENT</span>
+        </div>
+        <button class="tab-btn" onclick="replayIntro()">↻ Replay Intro</button>
+      </div>
 
-        <div class="relative z-10 text-center max-w-2xl mx-auto space-y-4">
-          <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-mono font-medium bg-gh-bg/90 text-gh-purple border border-gh-purple/40 shadow-sm">
-            <span class="w-2 h-2 rounded-full bg-gh-green animate-ping"></span>
-            <span id="hero-date-badge">// 07 DECEMBER • SPECIAL EVENT</span>
-          </div>
+      <div class="hero">
+        <div class="event-tag">// SYSTEM BROADCAST • 07 DECEMBER</div>
+        <h1>On this Day 07 December is Your Happiest Day</h1>
+        <h2>Happy Birthday <span id="hero-her-name">My Baby Girl</span></h2>
+      </div>
 
-          <h1 class="text-2xl sm:text-4xl md:text-[2.6rem] font-extrabold tracking-tight leading-tight text-transparent bg-clip-text bg-gradient-to-r from-white via-gh-pink to-gh-purple drop-shadow-sm">
-            On this Day 07 December is Your Happiest Day
-          </h1>
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="letter" onclick="switchTab('letter', this)">📄 love_letter.md</button>
+        <button class="tab-btn" data-tab="vouchers" onclick="switchTab('vouchers', this)">⚡ love_api.json</button>
+        <button class="tab-btn" data-tab="game" onclick="switchTab('game', this)">🎮 catch_hearts.sh</button>
+      </div>
 
-          <h2 class="text-xl sm:text-3xl font-bold tracking-tight text-gh-pink flex items-center justify-center gap-2">
-            <span>Happy Birthday My Baby Girl</span>
-            <span class="inline-block animate-float">🎂💖</span>
-          </h2>
-
-          <p class="text-xs sm:text-sm font-mono text-gh-muted pt-1">
-            Dedicated with infinite love to <span id="hero-recipient-name" class="text-gh-text font-semibold">My Baby Girl</span> • From <span id="hero-sender-name" class="text-gh-green font-semibold">Your Favorite Dev</span>
-          </p>
+      <!-- TAB 1: LOVE LETTER -->
+      <div id="tab-letter" class="panel">
+        <div class="letter-header">
+          <span>To: <strong id="letter-to" style="color: var(--pink);">My Baby Girl</strong></span>
+          <span>Date: <strong>07 December</strong></span>
+        </div>
+        <div id="letter-content" class="letter-body"></div>
+        <div class="letter-footer">
+          <span style="font-family: var(--mono); font-size: 0.85rem; color: var(--muted);">
+            Committed with love by <strong id="letter-from" style="color: var(--text);">Your Favorite Person</strong>
+          </span>
+          <button class="btn" onclick="launchConfetti()">🎉 Celebrate Again</button>
         </div>
       </div>
 
-      <!-- IDE / GitHub-Style Tab Navigation -->
-      <div class="border-b border-gh-border flex overflow-x-auto no-scrollbar gap-1 sm:gap-2">
-        <button onclick="switchTab('letter')" id="tab-btn-letter" class="tab-btn px-4 py-3 font-mono text-xs sm:text-sm font-medium border-b-2 flex items-center gap-2 whitespace-nowrap transition cursor-pointer border-gh-pink text-gh-text">
-          <span>💌</span>
-          <span>love_letter.md</span>
-        </button>
-        <button onclick="switchTab('vouchers')" id="tab-btn-vouchers" class="tab-btn px-4 py-3 font-mono text-xs sm:text-sm font-medium border-b-2 hover:text-gh-text flex items-center gap-2 whitespace-nowrap transition cursor-pointer border-transparent text-gh-muted">
-          <span>🎟️</span>
-          <span>love_api.json</span>
-          <span id="voucher-count-badge" class="px-1.5 py-0.2 rounded-full text-[11px] bg-gh-elevated text-gh-gold border border-gh-border">4</span>
-        </button>
-        <button onclick="switchTab('game')" id="tab-btn-game" class="tab-btn px-4 py-3 font-mono text-xs sm:text-sm font-medium border-b-2 hover:text-gh-text flex items-center gap-2 whitespace-nowrap transition cursor-pointer border-transparent text-gh-muted">
-          <span>🕹️</span>
-          <span>catch_hearts.sh</span>
-        </button>
-      </div>
-
-      <!-- =================================================================== -->
-      <!-- TAB 1: love_letter.md (BIRTHDAY NOTE)                               -->
-      <!-- =================================================================== -->
-      <div id="tab-panel-letter" class="tab-panel space-y-5">
-        <div class="rounded-2xl bg-gh-card border border-gh-border p-6 sm:p-8 space-y-6 shadow-lg">
-          <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-gh-border">
-            <div class="flex items-center gap-2.5">
-              <span class="font-mono text-base sm:text-lg font-bold text-gh-text"># Happy Birthday My Baby Girl</span>
-            </div>
-            <span class="font-mono text-xs text-gh-muted">Written by <span id="letter-sender" class="text-gh-pink font-semibold">Your Favorite Dev</span></span>
-          </div>
-
-          <!-- Personal Note Highlight Box -->
-          <div class="rounded-xl bg-gradient-to-br from-gh-bg to-gh-elevated border border-gh-pink/40 p-5 sm:p-6 space-y-3 relative">
-            <div class="flex items-center gap-2 font-mono text-xs font-semibold text-gh-pink uppercase tracking-wider">
-              <span>💖 To My Baby Girl — 07 December</span>
-            </div>
-            <p id="letter-personal-message" class="text-sm sm:text-base text-gh-text leading-relaxed whitespace-pre-line font-sans">On this Day 07 December is Your Happiest Day — Happy Birthday My Baby Girl Ameera!!!! 💖
-
-You are the strongest, smartest, kindest, and most wonderful person in my life. Thank you for filling every single day with warmth, laughter, and endless inspiration. May this special day bring you pure joy, sweet surprises, and all the love you deserve. I'm so lucky to have you by my side!</p>
-            <div class="pt-2 font-mono text-xs text-gh-muted text-right">
-              — Forever yours <span class="text-gh-pink">&lt;3</span>, <span id="letter-signature" class="text-gh-text font-semibold">Your Favorite Dev</span>
-            </div>
-          </div>
-
-          <!-- Highlight Blocks Grid -->
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-            <!-- Highlights -->
-            <div class="rounded-xl bg-gh-bg border border-gh-border p-5 space-y-3">
-              <h3 class="font-mono text-sm font-bold text-gh-green flex items-center gap-2">
-                <span>✨ Highlights</span>
-              </h3>
-              <ul class="space-y-2.5 text-xs sm:text-sm text-gh-muted font-mono">
-                <li class="flex items-start gap-2">
-                  <span class="text-gh-green mt-0.5">+</span>
-                  <span><strong class="text-gh-text">07 December Magic:</strong> Celebrating the brightest, smartest, and sweetest girl in my world.</span>
-                </li>
-                <li class="flex items-start gap-2">
-                  <span class="text-gh-green mt-0.5">+</span>
-                  <span><strong class="text-gh-text">Pure Happiness:</strong> Wishing you endless laughter, cozy dates, and every dream coming true.</span>
-                </li>
-                <li class="flex items-start gap-2">
-                  <span class="text-gh-green mt-0.5">+</span>
-                  <span><strong class="text-gh-text">Birthday Treats:</strong> Check <code class="text-gh-gold">love_api.json</code> to redeem your 4 special birthday coupons!</span>
-                </li>
-              </ul>
-            </div>
-
-            <!-- Always On Your Side -->
-            <div class="rounded-xl bg-gh-bg border border-gh-border p-5 space-y-3">
-              <h3 class="font-mono text-sm font-bold text-gh-purple flex items-center gap-2">
-                <span>💖 Always On Your Side</span>
-              </h3>
-              <ul class="space-y-2.5 text-xs sm:text-sm text-gh-muted font-mono">
-                <li class="flex items-start gap-2">
-                  <span class="text-gh-pink mt-0.5">♥</span>
-                  <span><strong class="text-gh-text">24/7 Support:</strong> Through every late-night debug session, busy day, or big milestone, I'm right beside you.</span>
-                </li>
-                <li class="flex items-start gap-2">
-                  <span class="text-gh-blue mt-0.5">♥</span>
-                  <span><strong class="text-gh-text">Zero Stress Allowed:</strong> Today is all about spoiling you and making sure you feel deeply loved.</span>
-                </li>
-                <li class="flex items-start gap-2">
-                  <span class="text-gh-gold mt-0.5">♥</span>
-                  <span><strong class="text-gh-text">Infinite Uptime:</strong> My love and appreciation for you only grow stronger every single day.</span>
-                </li>
-              </ul>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- =================================================================== -->
-      <!-- TAB 2: love_api.json (REDEEMABLE API ENDPOINTS)                     -->
-      <!-- =================================================================== -->
-      <div id="tab-panel-vouchers" class="tab-panel space-y-4 hidden">
-        <div class="rounded-xl bg-gh-card border border-gh-border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 font-mono text-xs">
-          <div class="text-gh-muted">
-            <span class="text-gh-gold font-semibold">API Docs:</span> Tap <span class="text-gh-text">"Send Request"</span> on any endpoint below to redeem your birthday treat!
-          </div>
-          <button onclick="resetVouchers()" class="text-gh-muted hover:text-gh-pink underline self-start sm:self-auto cursor-pointer">
-            Reset all tokens
-          </button>
-        </div>
-
-        <!-- Vouchers Grid -->
-        <div id="vouchers-container" class="grid grid-cols-1 md:grid-cols-2 gap-4"><div class="rounded-2xl bg-gh-card border border-gh-border p-5 flex flex-col justify-between gap-4 transition hover:border-gh-muted/60 shadow-md">
-          <div class="space-y-3">
-            <div class="flex items-center justify-between gap-2 font-mono text-xs">
-              <div class="flex items-center gap-2 overflow-hidden">
-                <span class="px-2 py-0.5 rounded bg-gh-blue/15 text-gh-blue font-bold shrink-0">POST</span>
-                <span class="text-gh-text truncate">/api/v1/romantic-dinner</span>
-              </div>
-              <span class="px-2 py-0.5 rounded-full bg-gh-elevated text-gh-muted shrink-0">Ready</span>
-            </div>
-
-            <div>
-              <h4 class="font-sans font-bold text-base text-gh-text">Romantic Birthday Dinner</h4>
-              <p class="text-xs text-gh-muted mt-1 leading-relaxed">Redeemable for one all-expenses-paid dinner at any restaurant you choose—zero 'where do you wanna eat?' loops.</p>
-            </div>
-
-            <div class="p-2.5 rounded-lg bg-gh-bg border border-gh-border/70 font-mono text-[11px] text-gh-gold overflow-x-auto">
-              { "guest": "My Baby Girl", "dessert": true, "bill": 0 }
-            </div>
-          </div>
-
-          <div class="pt-1">
-            <button id="btn-voucher-romantic-dinner" onclick="redeemVoucher('romantic-dinner')" class="w-full py-2.5 px-4 rounded-xl bg-gh-elevated hover:bg-gh-pink text-gh-text hover:text-white border border-gh-border hover:border-gh-pink font-mono text-xs font-semibold transition active:scale-[0.98] cursor-pointer">
-                     ▶ Send Request
-                   </button>
-          </div>
-        </div><div class="rounded-2xl bg-gh-card border border-gh-border p-5 flex flex-col justify-between gap-4 transition hover:border-gh-muted/60 shadow-md">
-          <div class="space-y-3">
-            <div class="flex items-center justify-between gap-2 font-mono text-xs">
-              <div class="flex items-center gap-2 overflow-hidden">
-                <span class="px-2 py-0.5 rounded bg-gh-blue/15 text-gh-blue font-bold shrink-0">POST</span>
-                <span class="text-gh-text truncate">/api/v1/cozy-movie-night</span>
-              </div>
-              <span class="px-2 py-0.5 rounded-full bg-gh-elevated text-gh-muted shrink-0">Ready</span>
-            </div>
-
-            <div>
-              <h4 class="font-sans font-bold text-base text-gh-text">Cozy Movie Night &amp; Root Access</h4>
-              <p class="text-xs text-gh-muted mt-1 leading-relaxed">Full control over the movie watchlist with all your favorite snacks and cuddles included.</p>
-            </div>
-
-            <div class="p-2.5 rounded-lg bg-gh-bg border border-gh-border/70 font-mono text-[11px] text-gh-gold overflow-x-auto">
-              { "privileges": "ROOT_ADMIN", "snacks": "UNLIMITED" }
-            </div>
-          </div>
-
-          <div class="pt-1">
-            <button id="btn-voucher-cozy-movie-night" onclick="redeemVoucher('cozy-movie-night')" class="w-full py-2.5 px-4 rounded-xl bg-gh-elevated hover:bg-gh-pink text-gh-text hover:text-white border border-gh-border hover:border-gh-pink font-mono text-xs font-semibold transition active:scale-[0.98] cursor-pointer">
-                     ▶ Send Request
-                   </button>
-          </div>
-        </div><div class="rounded-2xl bg-gh-card border border-gh-border p-5 flex flex-col justify-between gap-4 transition hover:border-gh-muted/60 shadow-md">
-          <div class="space-y-3">
-            <div class="flex items-center justify-between gap-2 font-mono text-xs">
-              <div class="flex items-center gap-2 overflow-hidden">
-                <span class="px-2 py-0.5 rounded bg-gh-blue/15 text-gh-blue font-bold shrink-0">POST</span>
-                <span class="text-gh-text truncate">/api/v1/zero-stress-day</span>
-              </div>
-              <span class="px-2 py-0.5 rounded-full bg-gh-elevated text-gh-muted shrink-0">Ready</span>
-            </div>
-
-            <div>
-              <h4 class="font-sans font-bold text-base text-gh-text">Zero Stress &amp; Full Pampering</h4>
-              <p class="text-xs text-gh-muted mt-1 leading-relaxed">Offloads all errands and tasks to boyfriend.service for 24 hours so you can relax completely.</p>
-            </div>
-
-            <div class="p-2.5 rounded-lg bg-gh-bg border border-gh-border/70 font-mono text-[11px] text-gh-gold overflow-x-auto">
-              { "stressLevel": 0, "pamperingMode": "ENABLED" }
-            </div>
-          </div>
-
-          <div class="pt-1">
-            <button id="btn-voucher-zero-stress-day" onclick="redeemVoucher('zero-stress-day')" class="w-full py-2.5 px-4 rounded-xl bg-gh-elevated hover:bg-gh-pink text-gh-text hover:text-white border border-gh-border hover:border-gh-pink font-mono text-xs font-semibold transition active:scale-[0.98] cursor-pointer">
-                     ▶ Send Request
-                   </button>
-          </div>
-        </div><div class="rounded-2xl bg-gh-card border border-gh-border p-5 flex flex-col justify-between gap-4 transition hover:border-gh-muted/60 shadow-md">
-          <div class="space-y-3">
-            <div class="flex items-center justify-between gap-2 font-mono text-xs">
-              <div class="flex items-center gap-2 overflow-hidden">
-                <span class="px-2 py-0.5 rounded bg-gh-blue/15 text-gh-blue font-bold shrink-0">POST</span>
-                <span class="text-gh-text truncate">/api/v1/any-wish-granted</span>
-              </div>
-              <span class="px-2 py-0.5 rounded-full bg-gh-elevated text-gh-muted shrink-0">Ready</span>
-            </div>
-
-            <div>
-              <h4 class="font-sans font-bold text-base text-gh-text">Any Birthday Wish Granted</h4>
-              <p class="text-xs text-gh-muted mt-1 leading-relaxed">Instant approval for one special wish or surprise treat of your choice—no questions asked!</p>
-            </div>
-
-            <div class="p-2.5 rounded-lg bg-gh-bg border border-gh-border/70 font-mono text-[11px] text-gh-gold overflow-x-auto">
-              { "status": "APPROVED", "loveLevel": "INFINITE" }
-            </div>
-          </div>
-
-          <div class="pt-1">
-            <button id="btn-voucher-any-wish-granted" onclick="redeemVoucher('any-wish-granted')" class="w-full py-2.5 px-4 rounded-xl bg-gh-elevated hover:bg-gh-pink text-gh-text hover:text-white border border-gh-border hover:border-gh-pink font-mono text-xs font-semibold transition active:scale-[0.98] cursor-pointer">
-                     ▶ Send Request
-                   </button>
-          </div>
-        </div></div>
-      </div>
-
-      <!-- =================================================================== -->
-      <!-- TAB 3: catch_hearts.sh (MINI-GAME)                                  -->
-      <!-- =================================================================== -->
-      <div id="tab-panel-game" class="tab-panel space-y-4 hidden">
-        <div class="rounded-2xl bg-gh-card border border-gh-border p-4 sm:p-6 space-y-4 shadow-lg">
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h3 class="font-mono text-sm sm:text-base font-bold text-gh-text flex items-center gap-2">
-                <span>🕹️ ./catch_hearts.sh</span>
-                <span class="text-xs font-normal px-2 py-0.5 rounded bg-gh-pink/15 text-gh-pink">Goal: 10 pts</span>
-              </h3>
-              <p class="text-xs text-gh-muted mt-0.5">
-                Catch <span class="text-gh-pink font-mono font-bold">&lt;3</span> (+1) &amp; <span class="text-gh-gold font-mono font-bold">★</span> (+2). Dodge <span class="text-red-400 font-mono font-bold">404</span> (-2)! Reach 10 points to unlock your secret love note.
-              </p>
-            </div>
-
-            <div class="flex items-center gap-3 font-mono">
-              <div class="px-3 py-1.5 rounded-lg bg-gh-bg border border-gh-border text-xs">
-                Score: <span id="game-score" class="text-gh-green font-bold text-sm">0</span><span class="text-gh-muted">/10</span>
-              </div>
-              <button id="game-start-btn" onclick="startMiniGame()" class="px-4 py-1.5 rounded-lg bg-gh-pink hover:bg-gh-pinkHover text-white font-semibold text-xs transition active:scale-95 cursor-pointer">
-                Start Game
-              </button>
-            </div>
-          </div>
-
-          <!-- Canvas Container -->
-          <div id="game-canvas-wrapper" class="relative w-full h-[340px] sm:h-[380px] rounded-xl bg-gh-bg border border-gh-border overflow-hidden">
-            <canvas id="heart-game-canvas" class="w-full h-full block" width="814" height="379"></canvas>
-
-            <!-- Start Overlay -->
-            <div id="game-overlay" class="absolute inset-0 bg-gh-bg/80 backdrop-blur-xs flex flex-col items-center justify-center p-6 text-center space-y-3">
-              <div class="text-3xl animate-float">💖 ⭐ 👾</div>
-              <h4 class="font-mono font-bold text-base text-gh-text">Collect 10 Hearts for My Baby Girl</h4>
-              <p class="text-xs text-gh-muted max-w-xs">
-                Move your mouse or drag your finger across the screen to catch falling hearts &amp; stars!
-              </p>
-              <button onclick="startMiniGame()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-gh-pink to-[#ff4d88] text-white font-mono text-xs font-semibold shadow-lg shadow-gh-pink/25 hover:opacity-95 transition cursor-pointer">
-                ▶ Run catch_hearts.sh
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-    </section>
-  </main>
-
-  <!-- ===================================================================== -->
-  <!-- SECRET FINAL NOTE MODAL (UNLOCKED AT 10 GAME POINTS)                  -->
-  <!-- ===================================================================== -->
-  <div id="secret-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
-    <div class="w-full max-w-md rounded-2xl bg-gh-card border border-gh-pink/50 shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-      <div class="bg-gradient-to-r from-gh-pink/20 to-gh-purple/20 px-5 py-4 border-b border-gh-border flex items-center justify-between">
-        <div class="flex items-center gap-2 font-mono text-xs sm:text-sm font-bold text-gh-pink">
-          <span>🔓</span>
-          <span>SECRET_LOVE_NOTE.txt</span>
-        </div>
-        <button onclick="closeSecretModal()" class="text-gh-muted hover:text-gh-text font-mono text-sm px-2 py-1 rounded cursor-pointer">✕</button>
-      </div>
-      <div class="p-6 space-y-4">
-        <div class="inline-block px-2.5 py-1 rounded-full bg-gh-green/15 text-gh-green font-mono text-xs">
-          ✓ 10/10 Hearts Collected
-        </div>
-        <h3 class="text-lg font-bold text-gh-text">Happy Birthday My Baby Girl! 🎉</h3>
-        <div class="p-4 rounded-xl bg-gh-bg border border-gh-border font-sans text-sm text-gh-text leading-relaxed whitespace-pre-line" id="secret-modal-content">🎁 Secret Unlocked! Screenshot this message and send it to me anytime today for an extra treat + a huge birthday hug on demand! Happy Birthday My Baby Girl!</div>
-        <div class="pt-2 flex justify-end">
-          <button onclick="closeSecretModal()" class="px-5 py-2.5 rounded-xl bg-gh-pink hover:bg-gh-pinkHover text-white font-mono text-xs font-semibold transition cursor-pointer">
-            Close 💖
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ===================================================================== -->
-  <!-- CUSTOMIZE (config.env) MODAL                                          -->
-  <!-- ===================================================================== -->
-  <div id="config-modal" class="fixed inset-0 z-50 items-center justify-center p-4 bg-black/75 backdrop-blur-sm overflow-y-auto flex">
-    <div class="w-full max-w-lg rounded-2xl bg-gh-card border border-gh-border shadow-2xl overflow-hidden my-8">
-      <div class="bg-gh-elevated px-5 py-3.5 border-b border-gh-border flex items-center justify-between">
-        <div class="flex items-center gap-2 font-mono text-xs sm:text-sm font-semibold text-gh-text">
-          <span>⚙️</span>
-          <span>Edit config.env</span>
-        </div>
-        <button onclick="closeConfigModal()" class="text-gh-muted hover:text-gh-text font-mono text-sm px-2 py-1 rounded cursor-pointer">✕</button>
-      </div>
-
-      <div class="p-5 sm:p-6 space-y-4 text-xs sm:text-sm">
-        <p class="text-xs text-gh-muted font-mono">
-          Personalize her name, your name, and your love letter below, then copy a shareable link or download your standalone HTML file!
+      <!-- TAB 2: API VOUCHERS -->
+      <div id="tab-vouchers" class="panel hidden">
+        <p style="font-family: var(--mono); font-size: 0.85rem; color: var(--muted); margin-bottom: 14px;">
+          Tap <strong>Send Request</strong> on any endpoint to redeem your birthday privileges:
         </p>
+        <div id="voucher-list"></div>
+      </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block font-mono text-xs text-gh-muted mb-1">HER_NAME (Recipient)</label>
-            <input id="cfg-recipient" type="text" class="w-full px-3 py-2 rounded-lg bg-gh-bg border border-gh-border text-gh-text font-mono text-xs focus:border-gh-pink outline-none">
+      <!-- TAB 3: MINI GAME -->
+      <div id="tab-game" class="panel hidden">
+        <div class="game-header">
+          <span>Score: <strong id="game-score" style="color: var(--pink);">0</strong> / 10</span>
+          <span style="color: var(--muted); font-size: 0.8rem;">Catch &lt;3 (+1) &amp; ★ (+2) • Avoid 404</span>
+          <button id="start-game-btn" class="btn" style="padding: 7px 14px; font-size: 0.82rem;" onclick="startGame()">Start Game</button>
+        </div>
+        <canvas id="game-canvas"></canvas>
+        <div id="secret-unlock" class="secret-box hidden">
+          <div style="font-family: var(--mono); color: var(--green); font-weight: 700; margin-bottom: 6px;">
+            ★ ACHIEVEMENT UNLOCKED (10/10) ★
           </div>
-          <div>
-            <label class="block font-mono text-xs text-gh-muted mb-1">YOUR_NAME (Sender)</label>
-            <input id="cfg-sender" type="text" class="w-full px-3 py-2 rounded-lg bg-gh-bg border border-gh-border text-gh-text font-mono text-xs focus:border-gh-pink outline-none">
-          </div>
-        </div>
-
-        <div>
-          <label class="block font-mono text-xs text-gh-muted mb-1">SPECIAL_DATE</label>
-          <input id="cfg-date" type="text" class="w-full px-3 py-2 rounded-lg bg-gh-bg border border-gh-border text-gh-text font-mono text-xs focus:border-gh-pink outline-none">
-        </div>
-
-        <div>
-          <label class="block font-mono text-xs text-gh-muted mb-1">LOVE_LETTER (love_letter.md Message)</label>
-          <textarea id="cfg-message" rows="4" class="w-full px-3 py-2 rounded-lg bg-gh-bg border border-gh-border text-gh-text font-sans text-xs focus:border-gh-pink outline-none leading-relaxed"></textarea>
-        </div>
-
-        <div>
-          <label class="block font-mono text-xs text-gh-muted mb-1">SECRET_GAME_NOTE (Unlocked at 10 Points)</label>
-          <textarea id="cfg-secret" rows="2" class="w-full px-3 py-2 rounded-lg bg-gh-bg border border-gh-border text-gh-text font-sans text-xs focus:border-gh-pink outline-none leading-relaxed"></textarea>
-        </div>
-
-        <!-- Action Buttons -->
-        <div class="pt-3 border-t border-gh-border flex flex-col sm:flex-row gap-2.5">
-          <button onclick="applyConfigChanges()" class="flex-1 px-4 py-2.5 rounded-xl bg-gh-green/20 hover:bg-gh-green/30 text-gh-green border border-gh-green/40 font-mono text-xs font-semibold transition cursor-pointer">
-            ✓ Apply Changes
-          </button>
-          <button onclick="copyShareableLink()" class="flex-1 px-4 py-2.5 rounded-xl bg-gh-pink hover:bg-gh-pinkHover text-white font-mono text-xs font-semibold transition cursor-pointer">
-            🔗 Copy Shareable Link
-          </button>
-          <button onclick="downloadCustomizedHTML()" class="px-4 py-2.5 rounded-xl bg-gh-elevated hover:bg-gh-border text-gh-text border border-gh-border font-mono text-xs font-semibold transition cursor-pointer" title="Download standalone .html file">
-            ⬇ .html
-          </button>
+          <p id="secret-text" style="font-size: 0.98rem;"></p>
         </div>
       </div>
-    </div>
+    </section>
   </div>
 
   <script>
-    /**
-     * ============================================================================
-     * CONFIG OBJECT — Easily customize your birthday surprise here!
-     * You can also edit these values live inside the app using the "config.env"
-     * button in the top-right corner and generate a shareable URL.
-     * ============================================================================
-     */
     const CONFIG = {
-      "recipientName": "My Baby Girl",
-      "senderName": "Your Favorite Dev",
-      "birthdayDate": "07 December",
-      "customMessage": "On this Day 07 December is Your Happiest Day — Happy Birthday My Baby Girl Ameera!!!! 💖\n\nYou are the strongest, smartest, kindest, and most wonderful person in my life. Thank you for filling every single day with warmth, laughter, and endless inspiration. May this special day bring you pure joy, sweet surprises, and all the love you deserve. I'm so lucky to have you by my side!",
-      "secretFinalNote": "🎁 Secret Unlocked! Screenshot this message and send it to me anytime today for an extra treat + a huge birthday hug on demand! Happy Birthday My Baby Girl!",
-      "vouchers": [
-            {
-                  "id": "romantic-dinner",
-                  "method": "POST",
-                  "endpoint": "/api/v1/romantic-dinner",
-                  "title": "Romantic Birthday Dinner",
-                  "description": "Redeemable for one all-expenses-paid dinner at any restaurant you choose—zero 'where do you wanna eat?' loops.",
-                  "payload": "{ \"guest\": \"My Baby Girl\", \"dessert\": true, \"bill\": 0 }"
-            },
-            {
-                  "id": "cozy-movie-night",
-                  "method": "POST",
-                  "endpoint": "/api/v1/cozy-movie-night",
-                  "title": "Cozy Movie Night & Root Access",
-                  "description": "Full control over the movie watchlist with all your favorite snacks and cuddles included.",
-                  "payload": "{ \"privileges\": \"ROOT_ADMIN\", \"snacks\": \"UNLIMITED\" }"
-            },
-            {
-                  "id": "zero-stress-day",
-                  "method": "POST",
-                  "endpoint": "/api/v1/zero-stress-day",
-                  "title": "Zero Stress & Full Pampering",
-                  "description": "Offloads all errands and tasks to boyfriend.service for 24 hours so you can relax completely.",
-                  "payload": "{ \"stressLevel\": 0, \"pamperingMode\": \"ENABLED\" }"
-            },
-            {
-                  "id": "any-wish-granted",
-                  "method": "POST",
-                  "endpoint": "/api/v1/any-wish-granted",
-                  "title": "Any Birthday Wish Granted",
-                  "description": "Instant approval for one special wish or surprise treat of your choice—no questions asked!",
-                  "payload": "{ \"status\": \"APPROVED\", \"loveLevel\": \"INFINITE\" }"
-            }
-      ]
-};
+      HER_NAME: "My Baby Girl Ameera",
+      YOUR_NAME: "Ciab",
+      LOVE_LETTER: `On this Day 07 December is Your Happiest Day — Happy Birthday, My Baby Girl Ameera!!!!
 
-    // State management
-    let redeemedVouchers = new Set();
+You are the strongest, smartest, and most wonderful person in my life. Thank you for filling every single day with warmth, laughter, and endless inspiration.
 
-    // ============================================================================
-    // INITIALIZATION & URL HASH / QUERY PARAMETER PARSING
-    // ============================================================================
-    window.addEventListener("DOMContentLoaded", () => {
-      loadConfigFromURL();
-      loadRedeemedState();
-      syncUIWithConfig();
-      runTerminalBootSequence();
+May this new year bring you smooth deployments in everything you chase, zero bugs, endless happiness, and all the dreams you have been working so hard for. I am always cheering for you.`,
+      SECRET_GAME_NOTE: "Secret Reward Unlocked: Screenshot this screen and send it to me — your birthday wish is officially approved today!"
+    };
+
+    const VOUCHERS = [
+      {
+        endpoint: "/api/v1/dinner-date",
+        title: "Unlimited Birthday Dinner",
+        desc: "Redeemable for your favorite restaurant or food craving, 100% covered."
+      },
+      {
+        endpoint: "/api/v1/movie-night",
+        title: "Cozy Movie & Snacks Night",
+        desc: "You pick the movie, snacks, and drinks—zero complaints allowed."
+      },
+      {
+        endpoint: "/api/v1/no-stress-day",
+        title: "Zero-Stress Princess Treatment",
+        desc: "Full day of relaxation while I handle all errands and plans."
+      },
+      {
+        endpoint: "/api/v1/wishlist-item",
+        title: "Special Birthday Wish Token",
+        desc: "Redeemable for one special surprise of your choice."
+      }
+    ];
+
+    document.getElementById("s2-her-name").textContent = CONFIG.HER_NAME;
+    document.getElementById("hero-her-name").textContent = CONFIG.HER_NAME;
+    document.getElementById("letter-to").textContent = CONFIG.HER_NAME;
+    document.getElementById("letter-from").textContent = CONFIG.YOUR_NAME;
+    document.getElementById("letter-content").textContent = CONFIG.LOVE_LETTER;
+    document.getElementById("secret-text").textContent = CONFIG.SECRET_GAME_NOTE;
+
+    // Render API Vouchers
+    const voucherList = document.getElementById("voucher-list");
+    VOUCHERS.forEach((v, idx) => {
+      const card = document.createElement("div");
+      card.className = "voucher";
+      card.innerHTML = `
+        <div class="voucher-top">
+          <div><span class="method">POST</span><span class="endpoint">${v.endpoint}</span></div>
+          <button class="btn btn-outline" style="padding: 7px 12px; font-size: 0.8rem;" onclick="redeemVoucher(${idx}, this)">Send Request</button>
+        </div>
+        <div class="voucher-desc"><strong>${v.title}:</strong> ${v.desc}</div>
+        <div id="resp-${idx}" class="api-response hidden"></div>
+      `;
+      voucherList.appendChild(card);
     });
 
-    function loadConfigFromURL() {
-      try {
-        // Support both hash state (#cfg=...) and query params (?to=...)
-        if (window.location.hash && window.location.hash.startsWith("#cfg=")) {
-          const encoded = window.location.hash.slice(5);
-          const decoded = JSON.parse(decodeURIComponent(escape(atob(encoded))));
-          if (decoded.recipientName) CONFIG.recipientName = decoded.recipientName;
-          if (decoded.senderName) CONFIG.senderName = decoded.senderName;
-          if (decoded.birthdayDate) CONFIG.birthdayDate = decoded.birthdayDate;
-          if (decoded.customMessage) CONFIG.customMessage = decoded.customMessage;
-          if (decoded.secretFinalNote) CONFIG.secretFinalNote = decoded.secretFinalNote;
-          return;
-        }
-
-        const params = new URLSearchParams(window.location.search);
-        if (params.has("to") && params.get("to").trim()) {
-          CONFIG.recipientName = params.get("to").trim();
-        }
-        if (params.has("from") && params.get("from").trim()) {
-          CONFIG.senderName = params.get("from").trim();
-        }
-        if (params.has("date") && params.get("date").trim()) {
-          CONFIG.birthdayDate = params.get("date").trim();
-        }
-        if (params.has("msg") && params.get("msg").trim()) {
-          CONFIG.customMessage = params.get("msg").trim();
-        }
-        if (params.has("secret") && params.get("secret").trim()) {
-          CONFIG.secretFinalNote = params.get("secret").trim();
-        }
-      } catch (err) {
-        console.warn("Could not parse URL config:", err);
-      }
+    function redeemVoucher(idx, btn) {
+      const resp = document.getElementById(`resp-${idx}`);
+      resp.classList.remove("hidden");
+      resp.textContent = `HTTP/1.1 200 OK — { "status": "approved", "for": "${CONFIG.HER_NAME}", "date": "07 December" }`;
+      btn.textContent = "✓ 200 OK";
+      btn.style.borderColor = "var(--green)";
+      btn.style.color = "var(--green)";
+      launchConfetti();
     }
 
-    function loadRedeemedState() {
-      try {
-        const saved = localStorage.getItem("bday_07_dec_babygirl_vouchers");
-        if (saved) {
-          redeemedVouchers = new Set(JSON.parse(saved));
-        }
-      } catch (e) {
-        // Ignore storage restrictions
-      }
-    }
+    // ==========================================
+    // 3. STAGE 1 & STAGE 2 FLOW
+    // ==========================================
+    const bootLines = [
+      '<span class="info">$ ssh birthday@dec07</span>',
+      '<span class="ok">[OK]</span> System Date Verified: <strong>07 December</strong>',
+      '<span class="ok">[OK]</span> Loading core module: <code>happiest_day.sh</code>',
+      '<span class="ok">[OK]</span> Compiling <code>memories_and_smiles.pkg</code>...',
+      `<span class="highlight">[READY]</span> Special birthday surprise unlocked for ${CONFIG.HER_NAME}.`
+    ];
 
-    function saveRedeemedState() {
-      try {
-        localStorage.setItem("bday_07_dec_babygirl_vouchers", JSON.stringify([...redeemedVouchers]));
-      } catch (e) {
-        // Ignore storage restrictions
-      }
-    }
+    const bootLogsEl = document.getElementById("boot-logs");
+    const bootActionEl = document.getElementById("boot-action");
 
-    function syncUIWithConfig() {
-      document.title = `On this Day ${CONFIG.birthdayDate} is Your Happiest Day — Happy Birthday ${CONFIG.recipientName}`;
-      document.getElementById("hero-recipient-name").textContent = CONFIG.recipientName;
-      document.getElementById("hero-sender-name").textContent = CONFIG.senderName;
-      document.getElementById("hero-date-badge").textContent = `// ${CONFIG.birthdayDate.toUpperCase()} • SPECIAL EVENT`;
-      document.getElementById("auth-date-label").textContent = `[ ${CONFIG.birthdayDate} ]`;
-      document.getElementById("auth-recipient-name").textContent = CONFIG.recipientName;
-      document.getElementById("letter-sender").textContent = CONFIG.senderName;
-      document.getElementById("letter-signature").textContent = CONFIG.senderName;
-      document.getElementById("letter-personal-message").textContent = CONFIG.customMessage;
-      document.getElementById("secret-modal-content").textContent = CONFIG.secretFinalNote;
-
-      renderVouchers();
-    }
-
-    // ============================================================================
-    // STAGE 1: TERMINAL BOOT SEQUENCE
-    // ============================================================================
-    function runTerminalBootSequence() {
-      const bootLogsEl = document.getElementById("boot-logs");
-      const lines = [
-        { status: "[OK]", color: "text-gh-green", text: `System Date Verified: ${CONFIG.birthdayDate}`, delay: 450 },
-        { status: "[OK]", color: "text-gh-green", text: "Loading core module: happiest_day.sh", delay: 1100 },
-        { status: "[OK]", color: "text-gh-green", text: "Compiling smiles, hugs & late-night debug sessions...", delay: 1800 },
-        { status: "[READY]", color: "text-gh-gold", text: `Special message unlocked for ${CONFIG.recipientName}.`, delay: 2450 }
-      ];
-
-      lines.forEach((line, idx) => {
+    function runBootSequence() {
+      bootLogsEl.innerHTML = "";
+      bootActionEl.classList.add("hidden");
+      bootLines.forEach((line, i) => {
         setTimeout(() => {
-          const row = document.createElement("div");
-          row.className = "flex items-start gap-2 animate-fade-in";
-          row.innerHTML = `<span class="${line.color} font-bold shrink-0">${line.status}</span><span class="text-gh-text">${escapeHTML(line.text)}</span>`;
-          bootLogsEl.appendChild(row);
-
-          if (idx === lines.length - 1) {
-            setTimeout(() => {
-              const controls = document.getElementById("stage-1-controls");
-              controls.classList.remove("hidden");
-              const input = document.getElementById("terminal-cmd-input");
-              if (window.innerWidth > 640) input.focus();
-            }, 300);
+          const div = document.createElement("div");
+          div.className = "log-line";
+          div.innerHTML = line;
+          bootLogsEl.appendChild(div);
+          if (i === bootLines.length - 1) {
+            bootActionEl.classList.remove("hidden");
           }
-        }, line.delay);
-      });
-
-      // Handle terminal input form
-      document.getElementById("terminal-cmd-form").addEventListener("submit", (e) => {
-        e.preventDefault();
-        const val = document.getElementById("terminal-cmd-input").value.trim().toLowerCase();
-        if (val === "" || val === "run" || val === "./happiest_day.sh" || val === "start" || val === "yes" || val === "y") {
-          advanceToStage2();
-        } else {
-          showToast(`Command not found: '${val}'. Try typing 'run' or clicking the button!`, "warn");
-        }
+        }, i * 420);
       });
     }
 
-    function advanceToStage2() {
-      transitionStages("stage-1", "stage-2");
+    runBootSequence();
+
+    function goToStage2() {
+      document.getElementById("stage-1").classList.add("hidden");
+      document.getElementById("stage-2").classList.remove("hidden");
     }
 
-    // ============================================================================
-    // STAGE 2: 2FA SECURITY CHECK
-    // ============================================================================
-    function completeAuthStep(step) {
-      if (step === 1) {
-        document.getElementById("auth-step-1").classList.add("hidden");
-        document.getElementById("auth-step-2").classList.remove("hidden");
-        document.getElementById("step-counter").textContent = "Step 2/3";
-        document.getElementById("auth-progress").style.width = "66.66%";
-      } else if (step === 2) {
-        document.getElementById("auth-step-2").classList.add("hidden");
-        document.getElementById("auth-step-3").classList.remove("hidden");
-        document.getElementById("step-counter").textContent = "Step 3/3";
-        document.getElementById("auth-progress").style.width = "100%";
-      } else if (step === 3) {
-        launchCelebrationConfetti();
-        transitionStages("stage-2", "stage-3");
-      }
+    document.getElementById("run-btn").addEventListener("click", goToStage2);
+    document.getElementById("cmd-input").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") goToStage2();
+    });
+
+    function passCheck(step) {
+      document.getElementById(`check-${step}`).classList.add("passed");
+      if (step === 1) document.getElementById("btn-check-2").disabled = false;
+      if (step === 2) document.getElementById("btn-check-3").disabled = false;
     }
 
-    function transitionStages(hideId, showId) {
-      const hideEl = document.getElementById(hideId);
-      const showEl = document.getElementById(showId);
-
-      hideEl.style.opacity = "0";
-      hideEl.style.transform = "translateY(-10px)";
-
+    function unlockDashboard() {
+      document.getElementById("check-3").classList.add("passed");
       setTimeout(() => {
-        hideEl.classList.remove("stage-visible");
-        hideEl.classList.add("stage-hidden");
-
-        showEl.classList.remove("stage-hidden");
-        showEl.classList.add("stage-visible");
-        window.scrollTo({ top: 0, behavior: "smooth" });
-      }, 320);
+        document.getElementById("stage-2").classList.add("hidden");
+        document.getElementById("stage-3").classList.remove("hidden");
+        launchConfetti();
+      }, 250);
     }
 
-    // ============================================================================
-    // STAGE 3: DASHBOARD TABS & VOUCHERS
-    // ============================================================================
-    function switchTab(tabName) {
-      // Update buttons
-      document.querySelectorAll(".tab-btn").forEach((btn) => {
-        btn.classList.remove("border-gh-pink", "text-gh-text");
-        btn.classList.add("border-transparent", "text-gh-muted");
-      });
-      const activeBtn = document.getElementById(`tab-btn-${tabName}`);
-      activeBtn.classList.remove("border-transparent", "text-gh-muted");
-      activeBtn.classList.add("border-gh-pink", "text-gh-text");
+    function replayIntro() {
+      document.getElementById("stage-3").classList.add("hidden");
+      document.getElementById("stage-2").classList.add("hidden");
+      document.getElementById("stage-1").classList.remove("hidden");
+      runBootSequence();
+    }
 
-      // Update panels
-      document.querySelectorAll(".tab-panel").forEach((panel) => {
-        panel.classList.add("hidden");
+    function switchTab(name, btn) {
+      ["letter", "vouchers", "game"].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.add("hidden");
       });
-      document.getElementById(`tab-panel-${tabName}`).classList.remove("hidden");
+      document.querySelectorAll(".tabs .tab-btn").forEach(b => b.classList.remove("active"));
+      document.getElementById(`tab-${name}`).classList.remove("hidden");
+      btn.classList.add("active");
+      if (name === "game") resizeGameCanvas();
+    }
 
-      if (tabName === "game") {
-        resizeGameCanvas();
+    // ==========================================
+    // 4. CONFETTI ENGINE
+    // ==========================================
+    const confettiCanvas = document.getElementById("confetti-canvas");
+    const cCtx = confettiCanvas.getContext("2d");
+    let particles = [];
+
+    function resizeConfetti() {
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resizeConfetti);
+    resizeConfetti();
+
+    function launchConfetti() {
+      const colors = ["#ff5c8a", "#58a6ff", "#3fb950", "#e3b341", "#ffffff"];
+      for (let i = 0; i < 90; i++) {
+        particles.push({
+          x: Math.random() * confettiCanvas.width,
+          y: -10 - Math.random() * 120,
+          vx: (Math.random() - 0.5) * 4,
+          vy: 2.5 + Math.random() * 4,
+          size: 5 + Math.random() * 6,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          rot: Math.random() * Math.PI * 2
+        });
       }
     }
 
-    function renderVouchers() {
-      const container = document.getElementById("vouchers-container");
-      container.innerHTML = "";
-
-      const unredeemedCount = CONFIG.vouchers.filter((v) => !redeemedVouchers.has(v.id)).length;
-      document.getElementById("voucher-count-badge").textContent = unredeemedCount;
-
-      CONFIG.vouchers.forEach((voucher) => {
-        const isRedeemed = redeemedVouchers.has(voucher.id);
-        const card = document.createElement("div");
-        card.className = `rounded-2xl bg-gh-card border ${isRedeemed ? "border-gh-green/40" : "border-gh-border"} p-5 flex flex-col justify-between gap-4 transition hover:border-gh-muted/60 shadow-md`;
-
-        card.innerHTML = `
-          <div class="space-y-3">
-            <div class="flex items-center justify-between gap-2 font-mono text-xs">
-              <div class="flex items-center gap-2 overflow-hidden">
-                <span class="px-2 py-0.5 rounded bg-gh-blue/15 text-gh-blue font-bold shrink-0">${voucher.method}</span>
-                <span class="text-gh-text truncate">${voucher.endpoint}</span>
-              </div>
-              ${
-                isRedeemed
-                  ? `<span class="px-2 py-0.5 rounded-full bg-gh-green/15 text-gh-green border border-gh-green/30 shrink-0">200 OK</span>`
-                  : `<span class="px-2 py-0.5 rounded-full bg-gh-elevated text-gh-muted shrink-0">Ready</span>`
-              }
-            </div>
-
-            <div>
-              <h4 class="font-sans font-bold text-base text-gh-text">${escapeHTML(voucher.title)}</h4>
-              <p class="text-xs text-gh-muted mt-1 leading-relaxed">${escapeHTML(voucher.description)}</p>
-            </div>
-
-            <div class="p-2.5 rounded-lg bg-gh-bg border border-gh-border/70 font-mono text-[11px] text-gh-gold overflow-x-auto">
-              ${escapeHTML(voucher.payload)}
-            </div>
-          </div>
-
-          <div class="pt-1">
-            ${
-              isRedeemed
-                ? `<div class="w-full py-2.5 px-4 rounded-xl bg-gh-green/10 border border-gh-green/30 text-gh-green font-mono text-xs text-center font-semibold">
-                     200 OK — Voucher Redeemed! Screenshot for ${escapeHTML(CONFIG.senderName)} 💖
-                   </div>`
-                : `<button id="btn-voucher-${voucher.id}" onclick="redeemVoucher('${voucher.id}')" class="w-full py-2.5 px-4 rounded-xl bg-gh-elevated hover:bg-gh-pink text-gh-text hover:text-white border border-gh-border hover:border-gh-pink font-mono text-xs font-semibold transition active:scale-[0.98] cursor-pointer">
-                     ▶ Send Request
-                   </button>`
-            }
-          </div>
-        `;
-        container.appendChild(card);
+    function animateConfetti() {
+      cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      particles = particles.filter(p => p.y < confettiCanvas.height + 20);
+      particles.forEach(p => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.rot += 0.08;
+        cCtx.save();
+        cCtx.translate(p.x, p.y);
+        cCtx.rotate(p.rot);
+        cCtx.fillStyle = p.color;
+        cCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+        cCtx.restore();
       });
+      requestAnimationFrame(animateConfetti);
     }
+    animateConfetti();
 
-    function redeemVoucher(id) {
-      const btn = document.getElementById(`btn-voucher-${id}`);
-      if (btn) {
-        btn.disabled = true;
-        btn.textContent = "⏳ Sending POST request...";
-      }
-
-      setTimeout(() => {
-        redeemedVouchers.add(id);
-        saveRedeemedState();
-        renderVouchers();
-        launchMiniConfetti();
-        showToast("200 OK — Voucher Redeemed! Screenshot to claim 💖", "success");
-      }, 350);
-    }
-
-    function resetVouchers() {
-      redeemedVouchers.clear();
-      saveRedeemedState();
-      renderVouchers();
-      showToast("All API voucher tokens reset to Ready.", "info");
-    }
-
-    // ============================================================================
-    // MINI-GAME: catch_hearts.sh
-    // ============================================================================
-    const canvas = document.getElementById("heart-game-canvas");
-    const ctx = canvas.getContext("2d");
+    // ==========================================
+    // 5. CATCH HEARTS MINI-GAME
+    // ==========================================
+    const gCanvas = document.getElementById("game-canvas");
+    const gCtx = gCanvas.getContext("2d");
     let gameRunning = false;
-    let gameScore = 0;
-    let gameAnimId = null;
-    let spawnTimer = 0;
-    let fallingItems = [];
-    let playerBasket = { x: 150, y: 300, width: 76, height: 26 };
+    let score = 0;
+    let playerX = 150;
+    let items = [];
+    let unlocked = false;
 
     function resizeGameCanvas() {
-      const wrapper = document.getElementById("game-canvas-wrapper");
-      if (!wrapper) return;
-      const rect = wrapper.getBoundingClientRect();
-      canvas.width = rect.width || 600;
-      canvas.height = rect.height || 360;
-      playerBasket.y = canvas.height - 38;
-      if (playerBasket.x > canvas.width - playerBasket.width) {
-        playerBasket.x = Math.max(0, canvas.width / 2 - playerBasket.width / 2);
-      }
+      gCanvas.width = gCanvas.clientWidth || 600;
+      gCanvas.height = 290;
+      playerX = gCanvas.width / 2;
     }
 
-    window.addEventListener("resize", () => {
-      if (!document.getElementById("tab-panel-game").classList.contains("hidden")) {
-        resizeGameCanvas();
-      }
-    });
-
-    // Pointer / Touch controls for basket
-    function updateBasketPosition(clientX) {
-      const rect = canvas.getBoundingClientRect();
-      const relX = clientX - rect.left;
-      playerBasket.x = Math.max(0, Math.min(canvas.width - playerBasket.width, relX - playerBasket.width / 2));
+    function movePlayer(clientX) {
+      const rect = gCanvas.getBoundingClientRect();
+      playerX = Math.max(35, Math.min(gCanvas.width - 35, clientX - rect.left));
     }
 
-    canvas.addEventListener("mousemove", (e) => {
-      if (gameRunning) updateBasketPosition(e.clientX);
-    });
-
-    canvas.addEventListener("touchmove", (e) => {
-      if (gameRunning && e.touches.length > 0) {
-        e.preventDefault();
-        updateBasketPosition(e.touches[0].clientX);
-      }
-    }, { passive: false });
-
-    canvas.addEventListener("touchstart", (e) => {
-      if (gameRunning && e.touches.length > 0) {
-        updateBasketPosition(e.touches[0].clientX);
-      }
+    gCanvas.addEventListener("mousemove", e => movePlayer(e.clientX));
+    gCanvas.addEventListener("touchmove", e => {
+      if (e.touches[0]) movePlayer(e.touches[0].clientX);
     }, { passive: true });
 
-    function startMiniGame() {
+    function startGame() {
       resizeGameCanvas();
-      gameScore = 0;
-      fallingItems = [];
-      spawnTimer = 0;
+      score = 0;
+      items = [];
       gameRunning = true;
-      playerBasket.x = canvas.width / 2 - playerBasket.width / 2;
-
-      document.getElementById("game-score").textContent = gameScore;
-      document.getElementById("game-overlay").classList.add("hidden");
-      document.getElementById("game-start-btn").textContent = "Restart";
-
-      if (gameAnimId) cancelAnimationFrame(gameAnimId);
-      gameLoop();
-    }
-
-    function spawnFallingItem() {
-      const rand = Math.random();
-      let type = "heart"; // +1
-      let label = "<3";
-      let color = "#ff6b9d";
-      let points = 1;
-
-      if (rand > 0.72) {
-        type = "bug"; // -2
-        label = "404";
-        color = "#f85149";
-        points = -2;
-      } else if (rand > 0.5) {
-        type = "star"; // +2
-        label = "★";
-        color = "#f0b429";
-        points = 2;
-      }
-
-      fallingItems.push({
-        x: Math.random() * (canvas.width - 44) + 22,
-        y: -24,
-        speed: 2.3 + Math.random() * 1.9,
-        type,
-        label,
-        color,
-        points
-      });
+      document.getElementById("game-score").textContent = score;
+      document.getElementById("start-game-btn").textContent = "Restart";
     }
 
     function gameLoop() {
-      if (!gameRunning) return;
+      gCtx.clearRect(0, 0, gCanvas.width, gCanvas.height);
 
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (gameRunning) {
+        if (Math.random() < 0.045) {
+          const r = Math.random();
+          const type = r < 0.6 ? "heart" : (r < 0.82 ? "star" : "bug");
+          items.push({
+            x: 24 + Math.random() * (gCanvas.width - 48),
+            y: -20,
+            vy: 2.4 + Math.random() * 2.2,
+            type
+          });
+        }
 
-      // Subtle background grid inside canvas
-      ctx.strokeStyle = "rgba(48, 54, 61, 0.25)";
-      ctx.lineWidth = 1;
-      for (let x = 0; x < canvas.width; x += 32) {
-        ctx.beginPath();
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x, canvas.height);
-        ctx.stroke();
-      }
+        // Draw catcher
+        gCtx.fillStyle = "#ff5c8a";
+        gCtx.beginPath();
+        gCtx.roundRect(playerX - 36, gCanvas.height - 28, 72, 14, 7);
+        gCtx.fill();
 
-      // Spawn logic
-      spawnTimer++;
-      if (spawnTimer % 36 === 0) {
-        spawnFallingItem();
-      }
+        items = items.filter(it => {
+          it.y += it.vy;
+          gCtx.font = "bold 18px monospace";
+          gCtx.textAlign = "center";
 
-      // Draw Player Basket (Developer Catcher)
-      ctx.fillStyle = "#161b22";
-      ctx.strokeStyle = "#ff6b9d";
-      ctx.lineWidth = 2;
-      roundRect(ctx, playerBasket.x, playerBasket.y, playerBasket.width, playerBasket.height, 8, true, true);
-
-      ctx.fillStyle = "#e6edf3";
-      ctx.font = "bold 12px 'JetBrains Mono', monospace";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText("[ catch ]", playerBasket.x + playerBasket.width / 2, playerBasket.y + playerBasket.height / 2);
-
-      // Update & Draw Falling Items
-      for (let i = fallingItems.length - 1; i >= 0; i--) {
-        const item = fallingItems[i];
-        item.y += item.speed;
-
-        // Draw pill badge
-        ctx.fillStyle = "rgba(22, 27, 34, 0.95)";
-        ctx.strokeStyle = item.color;
-        ctx.lineWidth = 1.5;
-        roundRect(ctx, item.x - 20, item.y - 13, 40, 26, 7, true, true);
-
-        ctx.fillStyle = item.color;
-        ctx.font = "bold 13px 'JetBrains Mono', monospace";
-        ctx.fillText(item.label, item.x, item.y + 1);
-
-        // Collision check with basket
-        const hitX = item.x + 14 >= playerBasket.x && item.x - 14 <= playerBasket.x + playerBasket.width;
-        const hitY = item.y + 12 >= playerBasket.y && item.y - 12 <= playerBasket.y + playerBasket.height;
-
-        if (hitX && hitY) {
-          gameScore = Math.max(0, gameScore + item.points);
-          document.getElementById("game-score").textContent = gameScore;
-          fallingItems.splice(i, 1);
-
-          if (gameScore >= 10) {
-            gameRunning = false;
-            launchCelebrationConfetti();
-            openSecretModal();
-            document.getElementById("game-overlay").classList.remove("hidden");
-            return;
+          if (it.type === "heart") {
+            gCtx.fillStyle = "#ff5c8a";
+            gCtx.fillText("<3", it.x, it.y);
+          } else if (it.type === "star") {
+            gCtx.fillStyle = "#e3b341";
+            gCtx.fillText("★", it.x, it.y);
+          } else {
+            gCtx.fillStyle = "#8b949e";
+            gCtx.fillText("404", it.x, it.y);
           }
-          continue;
-        }
 
-        // Remove if off screen
-        if (item.y > canvas.height + 30) {
-          fallingItems.splice(i, 1);
-        }
+          const hit = it.y >= gCanvas.height - 34 && it.y <= gCanvas.height - 10 && Math.abs(it.x - playerX) < 42;
+          if (hit) {
+            if (it.type === "heart") score += 1;
+            else if (it.type === "star") score += 2;
+            else score = Math.max(0, score - 1);
+
+            document.getElementById("game-score").textContent = score;
+            if (score >= 10 && !unlocked) {
+              unlocked = true;
+              document.getElementById("secret-unlock").classList.remove("hidden");
+              launchConfetti();
+            }
+            return false;
+          }
+          return it.y < gCanvas.height + 20;
+        });
+      } else {
+        gCtx.fillStyle = "#8b949e";
+        gCtx.font = "14px monospace";
+        gCtx.textAlign = "center";
+        gCtx.fillText("Tap 'Start Game' and drag/move to catch <3 and ★", gCanvas.width / 2, gCanvas.height / 2);
       }
 
-      gameAnimId = requestAnimationFrame(gameLoop);
+      requestAnimationFrame(gameLoop);
     }
-
-    function roundRect(ctx, x, y, width, height, radius, fill, stroke) {
-      ctx.beginPath();
-      ctx.moveTo(x + radius, y);
-      ctx.lineTo(x + width - radius, y);
-      ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
-      ctx.lineTo(x + width, y + height - radius);
-      ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
-      ctx.lineTo(x + radius, y + height);
-      ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
-      ctx.lineTo(x, y + radius);
-      ctx.quadraticCurveTo(x, y, x + radius, y);
-      ctx.closePath();
-      if (fill) ctx.fill();
-      if (stroke) ctx.stroke();
-    }
-
-    function openSecretModal() {
-      const modal = document.getElementById("secret-modal");
-      modal.classList.remove("hidden");
-      modal.classList.add("flex");
-    }
-
-    function closeSecretModal() {
-      const modal = document.getElementById("secret-modal");
-      modal.classList.add("hidden");
-      modal.classList.remove("flex");
-    }
-
-    // ============================================================================
-    // CUSTOMIZE (config.env) MODAL & SHAREABLE HASH LINK GENERATOR
-    // ============================================================================
-    function openConfigModal() {
-      document.getElementById("cfg-recipient").value = CONFIG.recipientName;
-      document.getElementById("cfg-sender").value = CONFIG.senderName;
-      document.getElementById("cfg-date").value = CONFIG.birthdayDate;
-      document.getElementById("cfg-message").value = CONFIG.customMessage;
-      document.getElementById("cfg-secret").value = CONFIG.secretFinalNote;
-
-      const modal = document.getElementById("config-modal");
-      modal.classList.remove("hidden");
-      modal.classList.add("flex");
-    }
-
-    function closeConfigModal() {
-      const modal = document.getElementById("config-modal");
-      modal.classList.add("hidden");
-      modal.classList.remove("flex");
-    }
-
-    function readFormIntoConfig() {
-      const r = document.getElementById("cfg-recipient").value.trim();
-      const s = document.getElementById("cfg-sender").value.trim();
-      const d = document.getElementById("cfg-date").value.trim();
-      const m = document.getElementById("cfg-message").value.trim();
-      const sec = document.getElementById("cfg-secret").value.trim();
-
-      if (r) CONFIG.recipientName = r;
-      if (s) CONFIG.senderName = s;
-      if (d) CONFIG.birthdayDate = d;
-      if (m) CONFIG.customMessage = m;
-      if (sec) CONFIG.secretFinalNote = sec;
-    }
-
-    function applyConfigChanges() {
-      readFormIntoConfig();
-      syncUIWithConfig();
-      closeConfigModal();
-      showToast("Updated config.env variables live!", "success");
-    }
-
-    function copyShareableLink() {
-      readFormIntoConfig();
-      syncUIWithConfig();
-
-      const payload = {
-        recipientName: CONFIG.recipientName,
-        senderName: CONFIG.senderName,
-        birthdayDate: CONFIG.birthdayDate,
-        customMessage: CONFIG.customMessage,
-        secretFinalNote: CONFIG.secretFinalNote
-      };
-
-      const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
-      const baseUrl = window.location.href.split("#")[0].split("?")[0];
-      const shareUrl = `${baseUrl}#cfg=${encoded}`;
-
-      // Copy using fallback-friendly execCommand
-      const tempInput = document.createElement("textarea");
-      tempInput.value = shareUrl;
-      document.body.appendChild(tempInput);
-      tempInput.select();
-      try {
-        document.execCommand("copy");
-        showToast("Shareable link copied to clipboard! 🔗", "success");
-      } catch (err) {
-        showToast("Could not copy automatically. Check address bar.", "warn");
-      }
-      document.body.removeChild(tempInput);
-
-      // Update browser history hash without reloading
-      try {
-        window.history.replaceState({}, "", shareUrl);
-      } catch (e) {}
-    }
-
-    function downloadCustomizedHTML() {
-      readFormIntoConfig();
-      syncUIWithConfig();
-
-      let htmlContent = document.documentElement.outerHTML;
-      const serializedConfig = `const CONFIG = ${JSON.stringify(CONFIG, null, 6)};`;
-      htmlContent = htmlContent.replace(/const CONFIG = \{[\s\S]*?\n    \};/, serializedConfig);
-
-      const blob = new Blob(["<!DOCTYPE html>\n" + htmlContent], { type: "text/html" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = `happy-birthday-07-december-${CONFIG.recipientName.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.html`;
-      a.click();
-      URL.revokeObjectURL(a.href);
-      showToast("Downloaded standalone customized HTML file!", "success");
-    }
-
-    // ============================================================================
-    // CONFETTI & TOAST UTILITIES
-    // ============================================================================
-    function launchCelebrationConfetti() {
-      if (typeof confetti !== "function") return;
-      const colors = ["#ff6b9d", "#3fb950", "#f0b429", "#bc8cff", "#58a6ff"];
-      confetti({
-        particleCount: 85,
-        spread: 75,
-        origin: { y: 0.6 },
-        colors
-      });
-      setTimeout(() => {
-        confetti({
-          particleCount: 55,
-          angle: 60,
-          spread: 55,
-          origin: { x: 0 },
-          colors
-        });
-        confetti({
-          particleCount: 55,
-          angle: 120,
-          spread: 55,
-          origin: { x: 1 },
-          colors
-        });
-      }, 220);
-    }
-
-    function launchMiniConfetti() {
-      if (typeof confetti !== "function") return;
-      confetti({
-        particleCount: 40,
-        spread: 60,
-        origin: { y: 0.7 },
-        colors: ["#ff6b9d", "#3fb950", "#f0b429"]
-      });
-    }
-
-    function showToast(message, type = "info") {
-      const container = document.getElementById("toast-container");
-      const toast = document.createElement("div");
-
-      const borderMap = {
-        success: "border-gh-green/60 text-gh-green",
-        warn: "border-gh-gold/60 text-gh-gold",
-        info: "border-gh-pink/60 text-gh-pink"
-      };
-
-      toast.className = `pointer-events-auto rounded-xl bg-gh-elevated/95 backdrop-blur-md border ${borderMap[type] || borderMap.info} px-4 py-3 shadow-xl font-mono text-xs flex items-center justify-between gap-3 transition-all duration-300`;
-      toast.innerHTML = `<span class="text-gh-text">${escapeHTML(message)}</span>`;
-
-      container.appendChild(toast);
-      setTimeout(() => {
-        toast.style.opacity = "0";
-        toast.style.transform = "translateY(8px)";
-        setTimeout(() => toast.remove(), 300);
-      }, 3400);
-    }
-
-    function escapeHTML(str) {
-      return String(str)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
+    resizeGameCanvas();
+    gameLoop();
   </script>
-
-</body></html>
+</body>
+</html>
